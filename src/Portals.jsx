@@ -8,7 +8,14 @@ import {
   ShoppingBag,
   Store,
 } from "lucide-react";
-import { initialData, transition, shipped, received, money } from "./model";
+import {
+  initialData,
+  transition,
+  shipped,
+  received,
+  money,
+  day,
+} from "./model";
 import { AppContext } from "./ui";
 import { Job } from "./Jobs";
 import { Catalogue } from "./Catalogue";
@@ -156,8 +163,28 @@ function nextStep(job) {
     }
   }
 }
-export function GuidedDemo() {
-  const [data, setData] = useState(initialData);
+export function GuidedDemo({ startAtQuote }) {
+  const [data, setData] = useState(() => {
+    const demo = initialData();
+    if (startAtQuote) {
+      const design = demo.designs[0];
+      demo.jobs.push({
+        id: crypto.randomUUID(),
+        design,
+        stage: "Requested",
+        created: day(),
+        request: {
+          qty: 50,
+          embroidery: "Heavy",
+          color: design.color,
+          sizes: "Mixed S–XL",
+          pin: "208001",
+          due: day(21),
+        },
+      });
+    }
+    return demo;
+  });
   const [modal, show] = useState(null);
   const [error, notify] = useState("");
   const job = data.jobs[0];

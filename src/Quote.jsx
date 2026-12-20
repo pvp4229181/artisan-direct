@@ -1,48 +1,112 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Mic, Square, ChevronDown } from "lucide-react";
 import { Field, Summary, Submit, useApp } from "./ui";
-import { calculate, day, money, deliveryMethods } from "./model";
-import { parseSpeech } from "./speech";
-import { example } from "./model";
+import { calculate, day, money, deliveryMethods, example } from "./model";
+import { parseSpeech, speechError, transcript } from "./speech";
 
-function Voice({ apply }) {
+function VoiceHelp() {
+  const [hint, setHint] = useState("");
+  async function copyLink() {
+    const url = new URL("#demo/quote", location.href).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setHint(
+        "Paste the link into Chrome to open a fresh 50-piece sample quote.",
+      );
+    } catch {
+      setHint("Open this sample quote in Chrome: " + url);
+    }
+  }
+  return (
+    <details>
+      <summary>
+        Voice not working?
+        <ChevronDown size={17} />
+      </summary>
+      <small>
+        In-app browsers can limit speech recognition. Open the sample quote
+        directly in Chrome and allow microphone access.
+      </small>
+      <button className="link" type="button" onClick={copyLink}>
+        Copy sample quote link
+      </button>
+      {hint && <small role="status">{hint}</small>}
+      <small>
+        Or dictate in Hindi with your keyboard microphone in the text box, then
+        select Apply transcript.
+      </small>
+    </details>
+  );
+}
+
+function Voice({ apply, busy, setBusy }) {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const [text, setText] = useState("");
   const [feedback, help] = useState("");
-  const [recording, record] = useState(false);
   const mic = useRef(null);
-  useEffect(() => () => mic.current?.abort(), []);
+  const timer = useRef(null);
+  useEffect(
+    () => () => {
+      const active = mic.current;
+      clearTimeout(timer.current);
+      mic.current = null;
+      active?.abort();
+    },
+    [],
+  );
   function listen() {
-    if (recording) {
-      mic.current.stop();
-      return;
-    }
-    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech) {
-      help(
-        "Voice is unavailable in this browser. Type in Hindi or use the sample.",
-      );
+    if (mic.current) {
+      if (busy === "starting") {
+        mic.current.abort();
+      } else {
+        mic.current.stop();
+        help("Finishing transcription…");
+      }
       return;
     }
     try {
       const recognition = new Speech();
       mic.current = recognition;
       recognition.lang = "hi-IN";
+      recognition.interimResults = true;
+      let phrase = "";
+      function finish(error) {
+        if (mic.current !== recognition) return;
+        clearTimeout(timer.current);
+        mic.current = null;
+        setBusy("");
+        if (error) help(speechError(error));
+        else if (phrase) populate(phrase);
+        else help(speechError("no-speech"));
+      }
       recognition.onstart = () => {
-        record(true);
-        help("Listening in Hindi…");
+        if (mic.current !== recognition) return;
+        clearTimeout(timer.current);
+        setBusy("listening");
+        help(
+          "Listening in Hindi… Say the quantity, embroidery and delivery charge.",
+        );
       };
       recognition.onresult = (event) => {
-        setText(event.results[0][0].transcript);
-        help("Check the transcript, then apply it.");
+        if (mic.current !== recognition) return;
+        phrase = transcript(event.results);
+        if (phrase) setText(phrase);
       };
-      recognition.onerror = () =>
-        help(
-          "Could not hear a phrase. Check your microphone and connection or try the sample.",
-        );
-      recognition.onend = () => record(false);
+      recognition.onerror = (event) => finish(event.error);
+      recognition.onnomatch = () => finish("no-speech");
+      recognition.onend = () => finish();
+      setBusy("starting");
+      help("Starting microphone… Allow access if your browser asks.");
+      timer.current = setTimeout(() => {
+        finish("timeout");
+        recognition.abort();
+      }, 15000);
       recognition.start();
-    } catch {
-      help("Microphone unavailable. Type or try the sample.");
+    } catch (error) {
+      clearTimeout(timer.current);
+      mic.current = null;
+      setBusy("");
+      help(speechError(error.name));
     }
   }
   function populate(value) {
@@ -66,12 +130,22 @@ function Voice({ apply }) {
     <section className="voice">
       <div className="titleRow">
         <h3>Hindi voice input</h3>
-        <button type="button" onClick={listen} className="primary">
-          {recording ? <Square size={16} /> : <Mic size={17} />}
-          {recording ? "Stop" : "बोलें"}
-        </button>
+        {Speech && (
+          <button type="button" onClick={listen} className="primary">
+            {busy ? <Square size={16} /> : <Mic size={17} />}
+            {busy === "starting" ? "Cancel" : busy ? "Stop" : "बोलें"}
+          </button>
+        )}
       </div>
+      {!Speech && <small>{speechError("unsupported")}</small>}
+      <small role="status">
+        {feedback ||
+          (Speech
+            ? "Tap बोलें and speak in Hindi. Check the filled fields before sending."
+            : "")}
+      </small>
       <textarea
+        readOnly={!!busy}
         lang="hi"
         aria-label="Hindi transcript"
         rows={2}
@@ -86,6 +160,7 @@ function Voice({ apply }) {
         <button
           type="button"
           className="link"
+          disabled={!!busy}
           onClick={() => {
             setText(example);
             populate(example);
@@ -96,13 +171,13 @@ function Voice({ apply }) {
         <button
           type="button"
           className="outline"
-          disabled={!text.trim()}
+          disabled={!!busy || !text.trim()}
           onClick={() => populate(text)}
         >
           Apply transcript
         </button>
       </div>
-      {feedback && <small role="status">{feedback}</small>}
+      <VoiceHelp />
     </section>
   );
 }
@@ -117,6 +192,7 @@ const rateNames = {
 };
 export function Quote({ job }) {
   const { act } = useApp();
+  const [busy, setBusy] = useState("");
   const [draft, set] = useState({
     qty: job.request.qty,
     embroidery: job.request.embroidery,
@@ -151,10 +227,10 @@ export function Quote({ job }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        act("quote", terms, "Quote sent to the buyer");
+        if (!busy) act("quote", terms, "Quote sent to the buyer");
       }}
     >
-      <Voice apply={update} />
+      <Voice apply={update} busy={busy} setBusy={setBusy} />
       <div className="pair">
         <Field
           label="Quantity"
@@ -239,7 +315,7 @@ export function Quote({ job }) {
           ["Buyer total", money(total)],
         ]}
       />
-      <Submit disabled={subtotal <= 0}>Send quote</Submit>
+      <Submit disabled={!!busy || subtotal <= 0}>Send quote</Submit>
     </form>
   );
 }

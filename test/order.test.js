@@ -9,7 +9,22 @@ import {
   rates,
 } from "../src/model.js";
 import { example } from "../src/model.js";
-import { parseSpeech } from "../src/speech.js";
+import { parseSpeech, transcript, speechError } from "../src/speech.js";
+
+test("Hindi recognition combines the entire utterance and handles punctuation", () => {
+  const result = transcript([
+    [{ transcript: "२५ कुरतियाँ," }],
+    [{ transcript: " हल्की कढ़ाई। " }],
+    [{ transcript: "डिलीवरी ₹500." }],
+  ]);
+  assert.deepEqual(parseSpeech(result), {
+    qty: 25,
+    embroidery: "Basic",
+    fee: 500,
+  });
+  assert.match(speechError("not-allowed"), /blocked/);
+  assert.match(speechError("network"), /speech service/);
+});
 
 const request = { stage: "Requested", design: initialData().designs[0] };
 const terms = {

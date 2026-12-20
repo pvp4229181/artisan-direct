@@ -331,7 +331,8 @@ function App() {
     return () => window.removeEventListener("hashchange", routeChanged);
   }, []);
   const [role, jobId] = route.slice(1).split("/");
-  if (role === "demo") return <GuidedDemo />;
+  if (role === "demo")
+    return <GuidedDemo key={route} startAtQuote={jobId === "quote"} />;
   if (role === "artisan" || role === "buyer")
     return <Workspace key={route} role={role} jobId={jobId} />;
   return <Home />;

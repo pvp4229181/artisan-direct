@@ -20,7 +20,7 @@ Open the localhost URL that Vite prints. Run `npm test` for the pricing, speech 
 ## Two-minute walkthrough
 
 1. Select **Start guided demo**. As the bulk buyer, open **Noor Ivory Kurti** and send the prefilled request for 50 pieces.
-2. The demo takes you to the artisan’s quote form. Tap **बोलें** and say “पचास कुर्तियाँ, भारी कढ़ाई, डिलीवरी सात सौ रुपये”. Check the transcript and choose **Apply transcript**. **Try sample phrase** runs the same parser without the microphone.
+2. On the [artisan’s quote form](https://artisan-direct.vercel.app/#demo/quote), tap **बोलें** and say “पचास कुर्तियाँ, भारी कढ़ाई, डिलीवरी सात सौ रुपये”. Check the fields filled by the browser. Use **Apply transcript** after manual edits. **Try sample phrase** runs the same parser without the microphone.
 3. Check the editable workshop rates. The example uses ₹590 per piece plus ₹500 setup, 20% markup and ₹700 delivery. Send the ₹36,700 quote.
 4. As **Buyer**, ask for a revision or accept the quote. Simulate sending payment. As **Artisan**, confirm payment and record two dispatches of 30 and 20 pieces.
 5. As **Buyer**, confirm receipt of each shipment. Use **Replay demo** to start over. The guided order lasts for the current visit and resets on refresh.

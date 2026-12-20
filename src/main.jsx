@@ -58,7 +58,9 @@ function Workspace({ role, jobId, session, logout }) {
     initialJob ? (initialJob.shipments ? "orders" : "quotes") : "catalogue",
   );
   const [active, setActive] = useState(jobId);
-  const [modal, show] = useState(null);
+  const [modal, show] = useState(
+    role === "artisan" && jobId === "new" ? "new" : null,
+  );
   const [message, notify] = useState("");
   const [error, fail] = useState("");
   const artisan = role === "artisan";
@@ -274,6 +276,15 @@ function Workspace({ role, jobId, session, logout }) {
             </h2>
             <p>{artisan ? "Artisan workspace" : "Bulk buyer workspace"}</p>
             <div className="workspaceLinks">
+              {account && (
+                <a
+                  className="outline"
+                  href={artisan ? "#buyer/login" : "#artisan/login"}
+                >
+                  {artisan ? <ShoppingBag size={18} /> : <Store size={18} />}
+                  Open {artisan ? "bulk buyer" : "artisan"} workspace
+                </a>
+              )}
               {account ? (
                 <button
                   className="outline"
@@ -401,7 +412,12 @@ function App() {
     return (
       <Account key={route} role={role} mode={jobId}>
         {(session, logout) => (
-          <Workspace role={role} session={session} logout={logout} />
+          <Workspace
+            role={role}
+            jobId={jobId === "new" ? "new" : null}
+            session={session}
+            logout={logout}
+          />
         )}
       </Account>
     );

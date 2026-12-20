@@ -6,7 +6,14 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { promisify } from "node:util";
-import { put, get, del, head, BlobPreconditionFailedError, BlobNotFoundError } from "@vercel/blob";
+import {
+  put,
+  get,
+  del,
+  head,
+  BlobPreconditionFailedError,
+  BlobNotFoundError,
+} from "@vercel/blob";
 import { z } from "zod";
 import { change, view, InputError } from "../server/market.js";
 
@@ -30,10 +37,7 @@ const seconds = 604800;
 async function read(key) {
   const file = await get(key, { access: "private", useCache: false });
   if (!file) return null;
-  return {
-    value: await new Response(file.stream).json(),
-    etag: file.blob.etag,
-  };
+  return new Response(file.stream).json();
 }
 async function write(key, value, extra = {}) {
   return put(key, JSON.stringify(value), {
@@ -55,7 +59,7 @@ function sessionCookie(res, token, role) {
 async function authenticate(body, res) {
   const input = accounts.parse(body);
   const key = "accounts/" + hash(input.role + "/" + input.username) + ".json";
-  const existing = (await read(key))?.value;
+  const existing = await read(key);
   const salt = existing?.salt || randomBytes(16).toString("hex");
   const digest = await derive(input.password, salt, 64, {
     N: 131072,
@@ -117,7 +121,7 @@ export default async function handler(req, res) {
     const signingIn = ["login", "signup"].includes(body.action);
     if (signingIn) user = await authenticate(body, res);
     else {
-      const session = key && (await read(key))?.value;
+      const session = key && (await read(key));
       if (
         !session ||
         session.expires < Date.now() ||
@@ -129,16 +133,17 @@ export default async function handler(req, res) {
     const updating = !signingIn && body.action !== "load";
     // Use the storage API revision for conditional writes. The download endpoint
     // can return a different HTTP entity tag for a compressed representation.
-    const revision = updating ? await head(marketKey).catch((error) => {
-      if (error instanceof BlobNotFoundError) return null;
-      throw error;
-    }) : null;
+    const revision = updating
+      ? await head(marketKey).catch((error) => {
+          if (error instanceof BlobNotFoundError) return null;
+          throw error;
+        })
+      : null;
     const stored = await read(marketKey);
-    const market = stored?.value || { designs: [], jobs: [], saved: {} };
+    const market = stored || { designs: [], jobs: [], saved: {} };
     if (updating) {
       if (!!stored !== !!revision) throw new BlobPreconditionFailedError();
       if (revision && !revision.etag) throw Error("No storage revision");
-      market.designs = market.designs.filter(d => !(d.id === "14e44fac-c6c2-476b-aa64-cee8dab5bb63" && d.owner === "ab47e821-a4c6-4f8d-9c88-704eec1da328"));
       if (body.userId !== user.id)
         return res
           .status(401)

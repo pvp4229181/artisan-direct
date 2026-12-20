@@ -88,7 +88,7 @@ export function Home() {
           </article>
         </div>
         <p className="caption">
-          <a href="#sandbox-artisan" className="how">
+          <a href="#sandbox-artisan/new" className="how">
             Try listing a design by voice without an account{" "}
             <ArrowRight size={16} />
           </a>

@@ -6,15 +6,20 @@ import { parseSpeech, speechError, transcript } from "./speech";
 
 const listingExample = "सफेद सूती कुर्ती पर फूलों की चिकनकारी, कीमत आठ सौ पचास रुपये";
 function VoiceHelp({ listing }) {
+  const { account } = useApp();
   const [hint, setHint] = useState("");
   async function copyLink() {
     const url = new URL(
-      listing ? "#sandbox-artisan" : "#demo/quote",
+      listing
+        ? account
+          ? "#artisan/new"
+          : "#sandbox-artisan/new"
+        : "#demo/quote",
       location.href,
     ).href;
     try {
       await navigator.clipboard.writeText(url);
-      setHint("Paste the link into Chrome to open the demo.");
+      setHint("Paste the link into Chrome to open Artisan Direct.");
     } catch {
       setHint("Open this demo in Chrome: " + url);
     }
@@ -30,7 +35,7 @@ function VoiceHelp({ listing }) {
         Chrome and allow microphone access.
       </small>
       <button className="link" type="button" onClick={copyLink}>
-        Copy demo link
+        Copy link for Chrome
       </button>
       {hint && <small role="status">{hint}</small>}
       <small>

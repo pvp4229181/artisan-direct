@@ -1,8 +1,8 @@
 # Artisan Direct
 
-A browser prototype for the ODOP & Cultural Heritage Tech track of Hack Uttar Pradesh 2026. A boutique orders embroidered kurtis directly from a Lucknow workshop. The presenter plays both roles on one device.
+A browser prototype for the ODOP & Cultural Heritage Tech track of Hack Uttar Pradesh 2026. Artisans upload a product photo and speak a Hindi description and price. Bulk buyers can request a quote and order directly from the workshop. Judges can play both roles on one device.
 
-[Start the guided demo](https://artisan-direct.vercel.app/#demo) · [Bulk buyer](https://artisan-direct.vercel.app/#buyer) · [Artisan](https://artisan-direct.vercel.app/#artisan)
+[Try a voice listing](https://artisan-direct.vercel.app/#sandbox-artisan/new) · [Start the guided demo](https://artisan-direct.vercel.app/#demo) · [Bulk buyer](https://artisan-direct.vercel.app/#buyer) · [Artisan](https://artisan-direct.vercel.app/#artisan)
 
 ![Artisan Direct workspace chooser](docs/catalogue.jpg)
 
@@ -15,7 +15,14 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL that Vite prints. Run `npm test` for the pricing, speech parsing and order tests. Run `npm run build` and `npm run preview` to check the production bundle.
+Open the localhost URL that Vite prints for the guided demo and guest workspaces. For account features, use the hosted site or run `vercel dev` with a private Vercel Blob store connected to your own project. The server needs `BLOB_READ_WRITE_TOKEN`. Keep this secret out of client code and Git. Run `npm test` for the pricing, speech parsing and order tests. Run `npm run build` and `npm run preview` to check the production bundle.
+
+## List a design without typing
+
+1. Choose **Artisan → Sign up**. Enter a workshop name, username and password. For a quick trial, use the [guest listing form](https://artisan-direct.vercel.app/#sandbox-artisan/new).
+2. Choose **List design** and upload a photo or pick a sample. In Chrome, tap **बोलें** and allow microphone access. Say “सफेद सूती कुर्ती पर फूलों की चिकनकारी, कीमत आठ सौ पचास रुपये।” You can also describe the product and give the price in separate recordings.
+3. Check the description and ₹850 per piece. The form generates a title from the description, recognises common fabrics and defaults to a 10-piece minimum. Tap **Publish design**.
+4. Open the workspace menu and switch to **Bulk buyer**. Sign up separately for that role. Open the new listing to request 50 pieces. The artisan’s quote starts at ₹42,500 before delivery.
 
 ## Two-minute walkthrough
 
@@ -25,11 +32,13 @@ Open the localhost URL that Vite prints. Run `npm test` for the pricing, speech 
 4. As **Buyer**, ask for a revision or accept the quote. Simulate sending payment. As **Artisan**, confirm payment and record two dispatches of 30 and 20 pieces.
 5. As **Buyer**, confirm receipt of each shipment. Use **Replay demo** to start over. The guided order lasts for the current visit and resets on refresh.
 
-To explore independently, open either workspace from the homepage. Under **Artisan → My designs**, use **List design** to publish a kurti or the trash icon to remove it. Open **Bulk buyer** in the same browser to see changes. These workspaces share saved data and keep orders after refresh.
+Use **Try as a guest** on either login screen to explore the six sample products. Guest workspaces share data in the same browser. Changes persist across refreshes until you reset the demo or clear site data.
 
 ## Prototype scope
 
-The demonstration uses fictional accounts, locally generated records and illustrative AI-generated product photography. Data stays in localStorage on this browser and origin, with updates across tabs. Role switching only changes the interface. Anyone using the same browser can inspect all records, including costing details. Use fictional data only. The payment controls, carrier references and delivery events simulate an order. There is no payment processing, courier connection or account service.
+Signed-in accounts use server-side password hashing, separate seven-day sessions per role and a private Vercel Blob store. Signed-in buyers see published designs from artisan accounts. A new marketplace starts empty. Listing photos are accessible by URL. Removing a listing keeps existing order records. The server checks ownership for listing changes and restricts each request to its buyer and artisan.
+
+Use fictional details, non-sensitive photos and a unique test password. This small hackathon prototype has no password recovery, identity verification or production abuse controls. Payments, carrier references and delivery events are simulated. Guest and guided data are separate from signed-in accounts.
 
 The [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) uses hi-IN where supported. Use localhost or HTTPS and allow microphone access. The browser may send audio to its recognition provider. The parser supports common Hindi number words, digits and embroidery terms. Always review the fields. Typed entry works independently.
 

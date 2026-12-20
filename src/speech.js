@@ -113,7 +113,7 @@ export function parseListing(input) {
     .replace(/(\d)(?=[a-zA-Z\u0900-\u097f])/g, "$1 ")
     .trim()
     .split(/\s+/);
-  const label = /^(?:कीमत|क़ीमत|दाम|रेट|प्राइस|price|cost|rate|₹|rs|inr)$/i;
+  const label = /^(?:कीमत|क़ीमत|मूल्य|दाम|रेट|प्राइस|price|cost|rate|₹|rs|inr)$/i;
   const currency = /^(?:रुपये|रूपये|रुपए|रुपया|रुपे|रुपएँ|रूपए|rupees?|rs)$/i;
   const candidates = [];
   for (let i = 0; i < tokens.length;) {
@@ -126,10 +126,7 @@ export function parseListing(input) {
     const value = readNumber(tokens.slice(start, i));
     let from = start;
     let to = i;
-    while (
-      from > 0 &&
-      /^(?:है|हैं|is|का|की|के|मूल्य|सिर्फ|मात्र)$/i.test(tokens[from - 1])
-    )
+    while (from > 0 && /^(?:है|हैं|is|का|की|के|सिर्फ|मात्र)$/i.test(tokens[from - 1]))
       from--;
     const labelled = label.test(tokens[from - 1]);
     if (
@@ -140,7 +137,8 @@ export function parseListing(input) {
       continue;
     if (labelled) {
       while (from > 0 && label.test(tokens[from - 1])) from--;
-      if (/^(की|का|जिसकी|इसकी)$/.test(tokens[from - 1])) from--;
+      if (/^(की|का|जिसकी|इसकी|इसका|जिसका)$/.test(tokens[from - 1])) from--;
+      if (tokens[from - 1] === "और") from--;
     } else from = start;
     if (currency.test(tokens[to])) to++;
     while (
@@ -150,9 +148,15 @@ export function parseListing(input) {
       to++;
     candidates.push({ value, from, to });
   }
-  if (candidates.length !== 1)
-    return { description: phrase, ambiguous: candidates.length > 1 };
+  if (candidates.length > 1) return { ambiguous: true };
+  if (!candidates.length) {
+    if (tokens.some((t) => label.test(t) || currency.test(t)))
+      return { invalid: true };
+    return { description: phrase };
+  }
   const { value, from, to } = candidates[0];
+  if (!Number.isInteger(value) || value < 1 || value > 1000000)
+    return { invalid: true };
   return {
     description: [...tokens.slice(0, from), ...tokens.slice(to)]
       .join(" ")

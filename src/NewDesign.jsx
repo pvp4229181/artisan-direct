@@ -83,6 +83,10 @@ export function NewDesign() {
   }
   function populate(text) {
     const parsed = parseListing(text);
+    if (parsed.invalid) {
+      charge("");
+      return "Please repeat the price in whole rupees, for example “आठ सौ पचास रुपये”.";
+    }
     if (parsed.ambiguous) {
       charge("");
       return "Several prices heard. Say one price per piece, for example “आठ सौ पचास रुपये”.";

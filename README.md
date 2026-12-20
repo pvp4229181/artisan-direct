@@ -2,7 +2,9 @@
 
 A browser prototype for the ODOP & Cultural Heritage Tech track of Hack Uttar Pradesh 2026. A boutique orders embroidered kurtis directly from a Lucknow workshop. The presenter plays both roles on one device.
 
-![Buyer catalogue with embroidered kurtis](docs/catalogue.jpg)
+[Start the guided demo](https://artisan-direct.vercel.app/#demo) · [Bulk buyer](https://artisan-direct.vercel.app/#buyer) · [Artisan](https://artisan-direct.vercel.app/#artisan)
+
+![Artisan Direct workspace chooser](docs/catalogue.jpg)
 
 ## Run locally
 
@@ -17,11 +19,13 @@ Open the localhost URL that Vite prints. Run `npm test` for the pricing, speech 
 
 ## Two-minute walkthrough
 
-1. In **Buyer**, open **Noor Ivory Kurti** and send the prefilled request for 50 pieces. To publish your own design first, choose **Artisan → My designs → List design**.
-2. Switch to **Artisan** on the same request. Tap **बोलें** and say “पचास कुर्तियाँ, भारी कढ़ाई, डिलीवरी सात सौ रुपये”. Check the transcript and choose **Apply transcript**. **Try sample phrase** runs the same parser without the microphone.
+1. Select **Start guided demo**. As the bulk buyer, open **Noor Ivory Kurti** and send the prefilled request for 50 pieces.
+2. The demo takes you to the artisan’s quote form. Tap **बोलें** and say “पचास कुर्तियाँ, भारी कढ़ाई, डिलीवरी सात सौ रुपये”. Check the transcript and choose **Apply transcript**. **Try sample phrase** runs the same parser without the microphone.
 3. Check the editable workshop rates. The example uses ₹590 per piece plus ₹500 setup, 20% markup and ₹700 delivery. Send the ₹36,700 quote.
 4. As **Buyer**, ask for a revision or accept the quote. Simulate sending payment. As **Artisan**, confirm payment and record two dispatches of 30 and 20 pieces.
-5. As **Buyer**, confirm receipt of each shipment. **My orders** retains the record after refresh. Use **Reset demo** in the footer to start over.
+5. As **Buyer**, confirm receipt of each shipment. Use **Replay demo** to start over. The guided order lasts for the current visit and resets on refresh.
+
+To explore independently, open either workspace from the homepage. Under **Artisan → My designs**, use **List design** to publish a kurti or the trash icon to remove it. Open **Bulk buyer** in the same browser to see changes. These workspaces share saved data and keep orders after refresh.
 
 ## Prototype scope
 

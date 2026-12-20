@@ -4,7 +4,8 @@ import {
   Heart,
   Store,
   ShoppingBag,
-  Flower,
+  ChevronDown,
+  Play,
   Check,
   RotateCcw,
   ChevronLeft,
@@ -18,10 +19,12 @@ import "@fontsource/dm-sans/latin-600.css";
 import "@fontsource/eb-garamond/latin-500.css";
 import "@fontsource/eb-garamond/latin-500-italic.css";
 import "./style.css";
+import "./portals.css";
 import { AppContext, Dialog } from "./ui";
 import { initialData, transition } from "./model";
 import { Catalogue } from "./Catalogue";
 import { JobList, Job } from "./Jobs";
+import { Brand, Home, GuidedDemo } from "./Portals";
 
 const storage = "artisan-direct-demo-v1";
 function read() {
@@ -43,11 +46,13 @@ function serialize(data) {
   }));
   return JSON.stringify({ ...data, jobs });
 }
-function App() {
+function Workspace({ role, jobId }) {
   const [data, setData] = useState(read);
-  const [role, setRole] = useState("buyer");
-  const [page, setPage] = useState("catalogue");
-  const [active, setActive] = useState(null);
+  const initialJob = data.jobs.find((j) => j.id === jobId);
+  const [page, setPage] = useState(
+    initialJob ? (initialJob.shipments ? "orders" : "quotes") : "catalogue",
+  );
+  const [active, setActive] = useState(jobId);
   const [modal, show] = useState(null);
   const [message, notify] = useState("");
   const [error, fail] = useState("");
@@ -62,12 +67,6 @@ function App() {
     setPage(next);
     setActive(id);
     window.scrollTo(0, 0);
-  }
-  function changeRole(next) {
-    if (next === role) return;
-    notify("");
-    setRole(next);
-    navigate(page === "saved" ? "catalogue" : page, active);
   }
   useEffect(() => {
     function sync(e) {
@@ -152,10 +151,7 @@ function App() {
     >
       <header>
         <div className="wrap top">
-          <button className="brand" onClick={() => navigate("catalogue")}>
-            <Flower strokeWidth={1.5} />
-            Artisan Direct
-          </button>
+          <Brand />
           <nav>
             {Object.entries(tabs).map(([key, text]) => (
               <button
@@ -180,22 +176,11 @@ function App() {
                 <Heart fill={page === "saved" ? "currentColor" : "none"} />
               </button>
             )}
-            <div className="switch" aria-label="Demo role">
-              <button
-                aria-pressed={!artisan}
-                onClick={() => changeRole("buyer")}
-              >
-                <ShoppingBag />
-                Buyer
-              </button>
-              <button
-                aria-pressed={artisan}
-                onClick={() => changeRole("artisan")}
-              >
-                <Store />
-                Artisan
-              </button>
-            </div>
+            <button className="identity" onClick={() => show("workspaces")}>
+              {artisan ? <Store size={17} /> : <ShoppingBag size={17} />}
+              {artisan ? "Artisan" : "Bulk buyer"}
+              <ChevronDown size={15} />
+            </button>
           </div>
         </div>
       </header>
@@ -221,9 +206,41 @@ function App() {
         <span>Artisan Direct · Demo data on this browser</span>
         <button onClick={() => show("reset")}>
           <RotateCcw size={15} />
-          Reset demo
+          Reset data
         </button>
       </footer>
+      {modal === "workspaces" && (
+        <Dialog title="Workspaces">
+          <div className="padding">
+            <h2>{artisan ? "Naaz Studio" : "Tara Boutique"}</h2>
+            <p>
+              {artisan
+                ? "Artisan workspace · Lucknow"
+                : "Bulk buyer workspace · Kanpur"}
+            </p>
+            <div className="workspaceLinks">
+              <a
+                className="outline"
+                href={
+                  "#" +
+                  (artisan ? "buyer" : "artisan") +
+                  (job ? "/" + job.id : "")
+                }
+              >
+                {artisan ? <ShoppingBag size={18} /> : <Store size={18} />}Open{" "}
+                {artisan ? "bulk buyer" : "artisan"} workspace
+              </a>
+              <a className="primary" href="#demo">
+                <Play size={16} />
+                Start guided demo
+              </a>
+              <a className="how" href="#home">
+                Back to home
+              </a>
+            </div>
+          </div>
+        </Dialog>
+      )}
       {modal === "reset" && (
         <Dialog title="Reset demo">
           <div className="padding">
@@ -236,7 +253,6 @@ function App() {
               className="primary"
               onClick={() =>
                 save(initialData, () => {
-                  setRole("buyer");
                   navigate("catalogue");
                   notify("Demo reset");
                 })
@@ -264,7 +280,7 @@ function App() {
               <div>
                 <strong>Artisan · Prepare the quote</strong>
                 <p>
-                  Switch to Artisan at the top. Speak in Hindi or try the sample
+                  Open the artisan workspace. Speak in Hindi or try the sample
                   sentence, review costs and send.
                 </p>
               </div>
@@ -272,7 +288,8 @@ function App() {
               <div>
                 <strong>Buyer · Confirm the order</strong>
                 <p>
-                  Switch back to Buyer to accept and simulate a direct payment.
+                  Return to the bulk buyer workspace to accept and simulate a
+                  direct payment.
                 </p>
               </div>
               <Truck />
@@ -288,6 +305,9 @@ function App() {
             <button className="primary" onClick={close}>
               Browse designs
             </button>
+            <a className="how guideStart" href="#demo">
+              Start guided demo
+            </a>
           </div>
         </Dialog>
       )}
@@ -299,5 +319,21 @@ function App() {
       )}
     </AppContext.Provider>
   );
+}
+function App() {
+  const [route, setRoute] = useState(location.hash);
+  useEffect(() => {
+    function routeChanged() {
+      setRoute(location.hash);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", routeChanged);
+    return () => window.removeEventListener("hashchange", routeChanged);
+  }, []);
+  const [role, jobId] = route.slice(1).split("/");
+  if (role === "demo") return <GuidedDemo />;
+  if (role === "artisan" || role === "buyer")
+    return <Workspace key={route} role={role} jobId={jobId} />;
+  return <Home />;
 }
 createRoot(document.querySelector("#root")).render(<App />);

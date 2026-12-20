@@ -1,0 +1,260 @@
+import React, { useState } from "react";
+import {
+  ArrowRight,
+  Flower,
+  Play,
+  RotateCcw,
+  X,
+  ShoppingBag,
+  Store,
+} from "lucide-react";
+import { initialData, transition, shipped, received, money } from "./model";
+import { AppContext } from "./ui";
+import { Job } from "./Jobs";
+import { Catalogue } from "./Catalogue";
+
+export function Brand() {
+  return (
+    <a href="#home" className="brand">
+      <Flower />
+      Artisan Direct
+    </a>
+  );
+}
+export function Home() {
+  return (
+    <>
+      <header>
+        <div className="wrap top portalTop">
+          <Brand />
+          <a className="how" href="#demo">
+            <Play size={15} fill="currentColor" />
+            Guided demo
+          </a>
+        </div>
+      </header>
+      <main className="wrap landing">
+        <section className="hero">
+          <h1>
+            Lucknow <em>Chikankari</em>
+          </h1>
+          <p>
+            Follow a 50-piece order as both the boutique buyer and the artisan,
+            from the first quote to delivery.
+          </p>
+          <a className="start" href="#demo">
+            <Play size={16} fill="currentColor" />
+            Start guided demo
+          </a>
+        </section>
+        <h2>Choose your workspace</h2>
+        <div className="portals">
+          <a href="#buyer">
+            <img alt="" src="buyer.webp" />
+            <div>
+              <h3>Bulk buyer</h3>
+              <p>
+                Browse designs, request custom quotes and track your orders.
+              </p>
+              <span>
+                Enter as buyer <ArrowRight size={18} />
+              </span>
+            </div>
+          </a>
+          <a href="#artisan">
+            <img alt="" src="artisan.webp" />
+            <div>
+              <h3>Artisan</h3>
+              <p>
+                Manage designs, quote in Hindi and dispatch orders in batches.
+              </p>
+              <span>
+                Enter as artisan <ArrowRight size={18} />
+              </span>
+            </div>
+          </a>
+        </div>
+        <p className="caption">
+          Demo workspaces use sample data saved in this browser. The guided demo
+          starts fresh each time.
+        </p>
+      </main>
+    </>
+  );
+}
+
+function nextStep(job) {
+  if (!job)
+    return [
+      1,
+      false,
+      "Choose a design",
+      "Open Noor Ivory Kurti and request a bulk quote for 50 pieces.",
+    ];
+  switch (job.stage) {
+    case "Requested":
+      return [
+        2,
+        true,
+        "Prepare the quote",
+        "Speak in Hindi or select Try sample phrase. Review the rates and send your quote.",
+      ];
+    case "Quoted":
+      return [
+        3,
+        false,
+        "Review the workshop’s offer",
+        "Check the price and dates, then accept the quote to place your order.",
+      ];
+    case "Payment due":
+      return [
+        4,
+        false,
+        "Pay the artisan directly",
+        "Simulate payment to Naaz Studio. This demo uses no real money.",
+      ];
+    case "Payment sent":
+      return [
+        5,
+        true,
+        "Confirm the payment",
+        "Tara Boutique has marked the payment as sent. Confirm receipt to begin production.",
+      ];
+    default: {
+      const pickup = job.quote.method === "Buyer pickup";
+      if (received(job) === job.quote.qty)
+        return [
+          7,
+          false,
+          "Demo complete",
+          "You handled both sides of the order. All " +
+            job.quote.qty +
+            " pieces were " +
+            (pickup ? "collected" : "received") +
+            " for " +
+            money(job.quote.total) +
+            ".",
+        ];
+      const left = job.quote.qty - shipped(job);
+      if (left > 0)
+        return [
+          6,
+          true,
+          pickup ? "Record pickup" : "Dispatch the order",
+          left +
+            " pieces remaining. " +
+            (pickup
+              ? "Record each batch as collected."
+              : "Record each shipment. Use the prefilled quantities to try a split delivery."),
+        ];
+      return [
+        7,
+        false,
+        "Confirm each delivery",
+        "Review the tracking details and confirm receipt for each shipment.",
+      ];
+    }
+  }
+}
+export function GuidedDemo() {
+  const [data, setData] = useState(initialData);
+  const [modal, show] = useState(null);
+  const [error, notify] = useState("");
+  const job = data.jobs[0];
+  const [step, artisan, title, instruction] = nextStep(job);
+  const done = job?.shipments && received(job) === job.quote.qty;
+  const close = () => {
+    show(null);
+    notify("");
+  };
+  function navigate() {
+    close();
+    window.scrollTo(0, 0);
+  }
+  function save(update, after) {
+    try {
+      setData(update(data));
+      after?.();
+    } catch (e) {
+      notify(e.message);
+    }
+  }
+  function act(action, payload) {
+    save(
+      (current) => ({
+        ...current,
+        jobs: [transition(job, artisan ? "artisan" : "buyer", action, payload)],
+      }),
+      navigate,
+    );
+  }
+  function restart() {
+    setData(initialData());
+    navigate();
+  }
+  return (
+    <AppContext.Provider
+      value={{
+        data,
+        modal,
+        show,
+        close,
+        artisan,
+        navigate,
+        notify,
+        save,
+        act,
+        error,
+        guided: true,
+      }}
+    >
+      <header>
+        <div className="wrap top portalTop">
+          <Brand />
+          <a className="how" href="#home">
+            <X size={17} />
+            Exit demo
+          </a>
+        </div>
+      </header>
+      <main className="wrap tour">
+        <section className="prompt" aria-live="polite">
+          <div className="stepLine">
+            <span>
+              {artisan ? <Store size={17} /> : <ShoppingBag size={17} />}
+              {artisan ? "Artisan · Naaz Studio" : "Bulk buyer · Tara Boutique"}
+            </span>
+            <span>Step {step} of 7</span>
+          </div>
+          <progress value={step} max="7" aria-label="Demo progress" />
+          <h2>{title}</h2>
+          <p>{instruction}</p>
+          {done && (
+            <div className="tools">
+              <button className="primary" onClick={restart}>
+                <RotateCcw size={16} />
+                Replay demo
+              </button>
+              <a href="#home" className="how">
+                Explore workspaces <ArrowRight size={16} />
+              </a>
+            </div>
+          )}
+        </section>
+        {error && <p role="status">{error}</p>}
+        {job ? (
+          <Job key={job.stage + String(artisan)} job={job} />
+        ) : (
+          <Catalogue saved={false} />
+        )}
+      </main>
+      <footer className="wrap">
+        <span>Guided demo · Sample data only</span>
+        <button onClick={restart}>
+          <RotateCcw size={16} />
+          Restart demo
+        </button>
+      </footer>
+    </AppContext.Provider>
+  );
+}

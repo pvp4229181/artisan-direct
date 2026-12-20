@@ -111,7 +111,6 @@ header {
 .top,
 nav,
 .controls,
-.switch,
 .tools,
 .toolbar,
 .titleRow,
@@ -177,23 +176,6 @@ nav button[aria-current]:after {
 .controls {
   gap: 20px;
 }
-.switch {
-  background: #f4efec;
-  border-radius: 30px;
-  padding: 4px;
-  gap: 2px;
-}
-.switch button {
-  padding: 9px 15px;
-  font-size: 14px;
-  border-radius: 24px;
-  color: #58494c;
-}
-.switch svg {
-  width: 17px;
-  height: 17px;
-}
-.switch [aria-pressed="true"],
 .primary {
   color: white;
   background: var(--wine);
@@ -804,16 +786,6 @@ progress {
   .icon svg {
     width: 20px;
   }
-  .switch {
-    padding: 3px;
-  }
-  .switch svg {
-    display: none;
-  }
-  .switch button {
-    font-size: 12px;
-    padding: 7px 10px;
-  }
   nav {
     justify-content: space-around;
     gap: 10px;
@@ -978,9 +950,6 @@ progress {
   .controls {
     gap: 3px;
   }
-  .switch button {
-    padding-inline: 8px;
-  }
   .padding,
   .panel,
   aside {
@@ -1077,3 +1046,4 @@ progress {
     animation: none !important;
   }
 }
+

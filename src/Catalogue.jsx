@@ -28,7 +28,7 @@ const price = (d) =>
   );
 
 export function Catalogue({ saved }) {
-  const { data, artisan, show, modal, navigate, save } = useApp();
+  const { data, artisan, show, modal, navigate, save, guided } = useApp();
   const [search, query] = useState("");
   const [fabric, setFabric] = useState("All fabrics");
   const [sort, order] = useState("Featured");
@@ -61,7 +61,7 @@ export function Catalogue({ saved }) {
   }
   return (
     <>
-      {!artisan && !saved && (
+      {!artisan && !saved && !guided && (
         <section className="hero">
           <h1>
             Lucknow <em>Chikankari</em>
@@ -183,17 +183,19 @@ export function Catalogue({ saved }) {
                 <Trash2 size={18} />
               </button>
             ) : (
-              <button
-                aria-pressed={data.saved.includes(d.id)}
-                aria-label={"Save " + d.name}
-                className="round save"
-                onClick={() => favorite(d.id)}
-              >
-                <Heart
-                  size={19}
-                  fill={data.saved.includes(d.id) ? "currentColor" : "none"}
-                />
-              </button>
+              !guided && (
+                <button
+                  aria-pressed={data.saved.includes(d.id)}
+                  aria-label={"Save " + d.name}
+                  className="round save"
+                  onClick={() => favorite(d.id)}
+                >
+                  <Heart
+                    size={19}
+                    fill={data.saved.includes(d.id) ? "currentColor" : "none"}
+                  />
+                </button>
+              )
             )}
           </article>
         ))}

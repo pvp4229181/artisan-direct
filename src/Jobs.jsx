@@ -25,11 +25,20 @@ export function JobList({ orders }) {
             orders
               ? "Accepted quotes will appear here."
               : artisan
-                ? "Switch to Buyer to request your first bulk quote."
+                ? "Open the bulk buyer workspace to send a request."
                 : "Choose a design to send your first bulk request."
           }
-          button={orders ? "View quotes" : "View designs"}
-          action={() => navigate(orders ? "quotes" : "catalogue")}
+          button={
+            orders
+              ? "View quotes"
+              : artisan
+                ? "Open bulk buyer workspace"
+                : "View designs"
+          }
+          action={() => {
+            if (!orders && artisan) location.hash = "buyer";
+            else navigate(orders ? "quotes" : "catalogue");
+          }}
         />
       )}
       {list.map((j) => (
@@ -129,11 +138,18 @@ function QuoteSummary({ job }) {
     </>
   );
 }
+function Handoff({ job, role }) {
+  return (
+    <a className="how" href={"#" + role + "/" + job.id}>
+      Continue as {role === "artisan" ? "artisan" : "bulk buyer"}{" "}
+      <ArrowRight size={17} />
+    </a>
+  );
+}
 function Acceptance({ job }) {
   const { act, artisan } = useApp();
   const [edit, revise] = useState(false);
-  if (artisan)
-    return <p>Switch to Buyer to review this quote and place the order.</p>;
+  if (artisan) return <Handoff role="buyer" job={job} />;
   if (edit)
     return (
       <form
@@ -284,9 +300,7 @@ function Fulfilment({ job }) {
           {pickup ? "hand over" : "dispatch"}.
         </p>
       )}
-      {artisan && !remaining && !complete && (
-        <p>Switch to Buyer to confirm receipt of each shipment.</p>
-      )}
+      {artisan && !remaining && !complete && <Handoff role="buyer" job={job} />}
     </>
   );
 }
@@ -380,10 +394,8 @@ export function Job({ job }) {
             ) : (
               <>
                 <h2>Request sent</h2>
-                <p>
-                  Naaz Studio can now prepare your quotation. Switch to Artisan
-                  at the top to quote this order in Hindi.
-                </p>
+                <p>Naaz Studio can now prepare your quotation in Hindi.</p>
+                <Handoff role="artisan" job={job} />
               </>
             ))}
           {stage === "Quoted" && (
@@ -424,12 +436,7 @@ export function Job({ job }) {
                   Confirm payment received
                 </button>
               )}
-              {!pending && !artisan && (
-                <p>
-                  Payment sent. Switch to Artisan to confirm receipt and record
-                  dispatch.
-                </p>
-              )}
+              {!pending && !artisan && <Handoff role="artisan" job={job} />}
             </>
           )}
           {stage === "Production" && (

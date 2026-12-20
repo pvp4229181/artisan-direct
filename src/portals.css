@@ -1,0 +1,243 @@
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.brand,
+.start,
+.how,
+.identity,
+.workspaceLinks a,
+.stepLine span,
+.portals span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.portalTop {
+  padding-block: 0;
+}
+.brand,
+.how,
+.portals span,
+.identity {
+  color: var(--wine);
+}
+.how,
+.identity,
+.portals span {
+  font-weight: 600;
+  font-size: 14px;
+}
+.how:hover,
+.brand:hover,
+.portals a:hover span {
+  color: #521126;
+}
+.how:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.identity {
+  background: var(--rose);
+  border-radius: 30px;
+  padding: 11px 16px;
+}
+.workspaceLinks {
+  display: grid;
+  gap: 12px;
+}
+.workspaceLinks a {
+  justify-content: center;
+}
+.guideStart {
+  margin-left: 16px;
+}
+.landing .hero {
+  min-height: clamp(290px, 24vw, 370px);
+  background-image:
+    linear-gradient(90deg, #260109af, #25020972 46%, transparent 73%),
+    url("/craft.webp");
+}
+.start {
+  padding: 13px 20px;
+  background: #fff5e9;
+  color: #461529;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.start:hover {
+  background: white;
+}
+.landing h2 {
+  margin: 36px 0 20px;
+}
+.portals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.portals a {
+  background: white;
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  transition: border-color 0.2s;
+}
+.portals a:hover {
+  border-color: #a05d71;
+}
+.portals img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 185px;
+}
+.portals a > div {
+  align-self: center;
+  padding: 24px clamp(20px, 2.2vw, 36px);
+}
+.portals h3 {
+  font-size: clamp(29px, 2.5vw, 40px);
+}
+.portals span {
+  gap: 12px;
+}
+.caption {
+  text-align: center;
+  font-size: 13px;
+  margin: 28px auto;
+}
+.tour .prompt {
+  border-left: 4px solid var(--wine);
+  padding: 22px 28px;
+  background: #f6edeb;
+  border-radius: 0 12px 12px 0;
+  margin: 28px 0;
+}
+.stepLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--wine);
+  font-size: 14px;
+  font-weight: 600;
+}
+.prompt progress {
+  height: 7px;
+  display: block;
+  margin: 12px 0 18px;
+}
+.prompt h2 {
+  font-size: 30px;
+}
+.prompt p {
+  margin: 6px 0 0;
+  color: #5b4449;
+}
+.prompt .tools {
+  margin-top: 18px;
+}
+.tour .heading {
+  margin-bottom: 20px;
+}
+.tour .heading h1 {
+  font-size: 32px;
+}
+@media (max-width: 970px) {
+  .portals {
+    gap: 14px;
+  }
+  .portals a > div {
+    padding: 16px;
+  }
+  .portals p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .portals {
+    grid-template-columns: 1fr;
+  }
+  .portals img {
+    min-height: 145px;
+    max-height: 210px;
+  }
+  .portals a {
+    grid-template-columns: 33% 1fr;
+  }
+  .landing .hero {
+    min-height: 240px;
+    background-image:
+      linear-gradient(90deg, #250209e6, #2502099c 64%, #25020949),
+      url("/craft.webp");
+  }
+  .landing h2 {
+    margin: 24px 0 14px;
+  }
+  .portals h3 {
+    font-size: 26px;
+  }
+  .portals p {
+    margin: 6px 0 12px;
+  }
+  .portals span {
+    font-size: 13px;
+  }
+  .start {
+    font-size: 14px;
+    padding: 11px 14px;
+  }
+  .tour .prompt {
+    padding: 16px;
+    margin: 18px 0;
+  }
+  .stepLine,
+  .how,
+  .identity {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .prompt h2 {
+    font-size: 25px;
+  }
+  .tour .heading h1 {
+    font-size: 24px;
+  }
+  .identity {
+    padding: 9px 11px;
+  }
+  .portalTop {
+    min-height: 66px;
+  }
+  .brand {
+    gap: 4px;
+  }
+}
+@media (max-width: 420px) {
+  .identity svg:first-child {
+    display: none;
+  }
+  .identity {
+    padding: 8px;
+  }
+  .stepLine span {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .controls {
+    gap: 4px;
+  }
+  .top .brand {
+    font-size: 21px;
+  }
+}
+@media (max-width: 360px) {
+  .top .brand {
+    font-size: 19px;
+  }
+  .identity {
+    font-size: 12px;
+  }
+}

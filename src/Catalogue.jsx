@@ -9,9 +9,18 @@ import {
   ArrowUpRight,
   ArrowRight,
   Check,
+  Trash2,
 } from "lucide-react";
-import { money, rates, day, calculate } from "./model";
+import {
+  money,
+  rates,
+  day,
+  calculate,
+  deleteDesign,
+  initialData,
+} from "./model";
 import { Dialog, Field, Empty, Submit, useApp } from "./ui";
+const samplePhotos = initialData().designs;
 const price = (d) =>
   Math.ceil(
     calculate({ qty: 50, embroidery: "Basic", costs: d.costs, fee: 0 })
@@ -39,12 +48,16 @@ export function Catalogue({ saved }) {
       (a, b) => (price(a) - price(b)) * (sort === "Lowest price" ? 1 : -1),
     );
   function favorite(id) {
-    save((current) => ({
-      ...current,
-      saved: current.saved.includes(id)
-        ? current.saved.filter((i) => i !== id)
-        : [...current.saved, id],
-    }));
+    save((current) =>
+      current.designs.some((d) => d.id === id)
+        ? {
+            ...current,
+            saved: current.saved.includes(id)
+              ? current.saved.filter((i) => i !== id)
+              : [...current.saved, id],
+          }
+        : current,
+    );
   }
   return (
     <>
@@ -157,7 +170,19 @@ export function Catalogue({ saved }) {
                 <span>Min. {d.min} pcs</span>
               </div>
             </button>
-            {!artisan && (
+            {artisan ? (
+              <button
+                className="round"
+                aria-label={"Delete " + d.name}
+                title="Delete design"
+                onClick={() => {
+                  pick(d);
+                  show("delete");
+                }}
+              >
+                <Trash2 size={18} />
+              </button>
+            ) : (
               <button
                 aria-pressed={data.saved.includes(d.id)}
                 aria-label={"Save " + d.name}
@@ -174,7 +199,18 @@ export function Catalogue({ saved }) {
         ))}
       </div>
       {designs.length === 0 &&
-        (saved && !data.saved.length ? (
+        (!data.designs.length && !saved ? (
+          <section className="empty">
+            <h2>
+              {artisan ? "List your first design" : "No designs available"}
+            </h2>
+            <p>
+              {artisan
+                ? "Use List design to add a kurti to your catalogue."
+                : "The workshop has no active listings."}
+            </p>
+          </section>
+        ) : saved && !data.saved.length ? (
           <Empty
             title="Your saved collection"
             text="Tap the heart on a design to keep it here."
@@ -193,8 +229,48 @@ export function Catalogue({ saved }) {
           />
         ))}
       {modal === "product" && selected && <Request design={selected} />}
-      {modal === "new" && <NewDesign />}
+      {artisan && modal === "new" && <NewDesign />}
+      {artisan && modal === "delete" && selected && (
+        <DeleteDialog design={selected} />
+      )}
     </>
+  );
+}
+
+function DeleteDialog({ design }) {
+  const { save, close, notify } = useApp();
+  function remove() {
+    save(
+      (current) => deleteDesign(current, design.id),
+      () => {
+        close();
+        notify("Design deleted from the catalogue");
+      },
+    );
+  }
+  return (
+    <Dialog title="Delete design">
+      <div className="padding">
+        <h2>Delete this design?</h2>
+        <div className="item">
+          <img className="thumbnail" src={design.img} alt="" />
+          <strong style={{ overflowWrap: "anywhere" }}>{design.name}</strong>
+        </div>
+        <p>
+          This removes the listing from the catalogue and saved designs.
+          Existing quotes and orders keep their details and photo.
+        </p>
+        <div className="tools">
+          <button className="outline" onClick={close}>
+            Cancel
+          </button>
+          <button className="primary" onClick={remove}>
+            <Trash2 size={17} />
+            Delete design
+          </button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
@@ -207,7 +283,11 @@ function Request({ design }) {
     const id = crypto.randomUUID();
     const job = { id, design, request, stage: "Requested", created: day() };
     save(
-      (current) => ({ ...current, jobs: [job, ...current.jobs] }),
+      (current) => {
+        if (!current.designs.some((d) => d.id === design.id))
+          throw Error("This listing is no longer available.");
+        return { ...current, jobs: [job, ...current.jobs] };
+      },
       () => {
         navigate("quotes", id);
         notify("Quote request sent to the workshop");
@@ -298,8 +378,8 @@ function Request({ design }) {
   );
 }
 function NewDesign() {
-  const { data, save, navigate, notify } = useApp();
-  const [img, image] = useState(data.designs[0].img);
+  const { save, navigate, notify } = useApp();
+  const [img, image] = useState(samplePhotos[0].img);
   const [error, fail] = useState("");
   function upload(e) {
     const file = e.target.files[0];
@@ -346,7 +426,7 @@ function NewDesign() {
         <form onSubmit={submit}>
           <label>Choose a sample or upload a photo</label>
           <div className="samples">
-            {data.designs.slice(-6).map((d) => (
+            {samplePhotos.map((d) => (
               <button
                 type="button"
                 aria-pressed={d.img === img}

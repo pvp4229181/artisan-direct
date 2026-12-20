@@ -60,6 +60,20 @@ export function initialData() {
   }));
   return { designs, saved: [], jobs: [] };
 }
+export function deleteDesign(data, id) {
+  const design = data.designs.find((item) => item.id === id);
+  if (!design) return data;
+  const next = {
+    ...data,
+    designs: data.designs.filter((item) => item.id !== id),
+    saved: data.saved.filter((savedId) => savedId !== id),
+  };
+  // Historical requests share a single photo, even for large uploads.
+  if (data.jobs.some((job) => job.design.id === id)) {
+    next.orderPhotos = { ...data.orderPhotos, [id]: design.img };
+  }
+  return next;
+}
 export const shipped = (job) =>
   job.shipments.reduce((sum, s) => sum + s.qty, 0);
 export const received = (job) =>

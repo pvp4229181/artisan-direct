@@ -28,7 +28,9 @@ function read() {
   const data = JSON.parse(localStorage.getItem(storage)) || initialData();
   for (const job of data.jobs) {
     if (!job.design.img) {
-      job.design.img = data.designs.find((d) => d.id === job.design.id)?.img;
+      job.design.img =
+        data.designs.find((d) => d.id === job.design.id)?.img ??
+        data.orderPhotos?.[job.design.id];
     }
   }
   return data;

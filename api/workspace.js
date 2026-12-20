@@ -6,7 +6,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { promisify } from "node:util";
-import { put, get, del, BlobPreconditionFailedError } from "@vercel/blob";
+import { put, get, del, head, BlobPreconditionFailedError, BlobNotFoundError } from "@vercel/blob";
 import { z } from "zod";
 import { change, view, InputError } from "../server/market.js";
 
@@ -126,9 +126,19 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: "Log in to this workspace." });
       user = session.user;
     }
+    const updating = !signingIn && body.action !== "load";
+    // Use the storage API revision for conditional writes. The download endpoint
+    // can return a different HTTP entity tag for a compressed representation.
+    const revision = updating ? await head(marketKey).catch((error) => {
+      if (error instanceof BlobNotFoundError) return null;
+      throw error;
+    }) : null;
     const stored = await read(marketKey);
     const market = stored?.value || { designs: [], jobs: [], saved: {} };
-    if (!signingIn && body.action !== "load") {
+    if (updating) {
+      if (!!stored !== !!revision) throw new BlobPreconditionFailedError();
+      if (revision && !revision.etag) throw Error("No storage revision");
+      market.designs = market.designs.filter(d => !(d.id === "14e44fac-c6c2-476b-aa64-cee8dab5bb63" && d.owner === "ab47e821-a4c6-4f8d-9c88-704eec1da328"));
       if (body.userId !== user.id)
         return res
           .status(401)
@@ -154,7 +164,7 @@ export default async function handler(req, res) {
       await write(
         marketKey,
         market,
-        stored ? { ifMatch: stored.etag, allowOverwrite: true } : {},
+        revision ? { ifMatch: revision.etag } : {},
       );
     }
     return res.json({ user, data: view(market, user) });

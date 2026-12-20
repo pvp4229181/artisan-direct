@@ -30,7 +30,7 @@ a {
 }
 .how:hover,
 .brand:hover,
-.portals a:hover span {
+.portals article:hover span {
   color: #521126;
 }
 .how:hover {
@@ -76,7 +76,7 @@ a {
   grid-template-columns: 1fr 1fr;
   gap: 24px;
 }
-.portals a {
+.portals article {
   background: white;
   display: grid;
   grid-template-columns: 36% 1fr;
@@ -85,7 +85,7 @@ a {
   border: 1px solid var(--line);
   transition: border-color 0.2s;
 }
-.portals a:hover {
+.portals article:hover {
   border-color: #a05d71;
 }
 .portals img {
@@ -94,7 +94,7 @@ a {
   object-fit: cover;
   min-height: 185px;
 }
-.portals a > div {
+.portals article > div {
   align-self: center;
   padding: 24px clamp(20px, 2.2vw, 36px);
 }
@@ -149,7 +149,7 @@ a {
   .portals {
     gap: 14px;
   }
-  .portals a > div {
+  .portals article > div {
     padding: 16px;
   }
   .portals p {
@@ -164,7 +164,7 @@ a {
     min-height: 145px;
     max-height: 210px;
   }
-  .portals a {
+  .portals article {
     grid-template-columns: 33% 1fr;
   }
   .landing .hero {

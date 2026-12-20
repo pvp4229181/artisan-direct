@@ -99,3 +99,64 @@ export function parseSpeech(input) {
   }
   return found;
 }
+
+export function parseListing(input) {
+  const phrase = input
+    .normalize()
+    .trim()
+    .replace(/[०-९]/g, (d) => d.charCodeAt(0) - 2406)
+    .replace(/(\d),(?=\d{3})/g, "$1");
+  const tokens = phrase
+    .replace(/₹/g, " ₹ ")
+    .replace(/[।,;:!?]/g, " ")
+    .replace(/\.(?!\d)/g, " ")
+    .replace(/(\d)(?=[a-zA-Z\u0900-\u097f])/g, "$1 ")
+    .trim()
+    .split(/\s+/);
+  const label = /^(?:कीमत|क़ीमत|दाम|रेट|प्राइस|price|cost|rate|₹|rs|inr)$/i;
+  const currency = /^(?:रुपये|रूपये|रुपए|रुपया|रुपे|रुपएँ|रूपए|rupees?|rs)$/i;
+  const candidates = [];
+  for (let i = 0; i < tokens.length;) {
+    const start = i;
+    while (i < tokens.length && readNumber([tokens[i]]) !== undefined) i++;
+    if (i === start) {
+      i++;
+      continue;
+    }
+    const value = readNumber(tokens.slice(start, i));
+    let from = start;
+    let to = i;
+    while (
+      from > 0 &&
+      /^(?:है|हैं|is|का|की|के|मूल्य|सिर्फ|मात्र)$/i.test(tokens[from - 1])
+    )
+      from--;
+    const labelled = label.test(tokens[from - 1]);
+    if (
+      !labelled &&
+      !currency.test(tokens[i]) &&
+      !(start === 0 && i === tokens.length)
+    )
+      continue;
+    if (labelled) {
+      while (from > 0 && label.test(tokens[from - 1])) from--;
+      if (/^(की|का|जिसकी|इसकी)$/.test(tokens[from - 1])) from--;
+    } else from = start;
+    if (currency.test(tokens[to])) to++;
+    while (
+      to < tokens.length &&
+      /^(प्रति|पीस|है|हैं|मात्र|per|piece|each)$/i.test(tokens[to])
+    )
+      to++;
+    candidates.push({ value, from, to });
+  }
+  if (candidates.length !== 1)
+    return { description: phrase, ambiguous: candidates.length > 1 };
+  const { value, from, to } = candidates[0];
+  return {
+    description: [...tokens.slice(0, from), ...tokens.slice(to)]
+      .join(" ")
+      .trim(),
+    price: value,
+  };
+}

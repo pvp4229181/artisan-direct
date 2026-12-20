@@ -12,7 +12,7 @@ import { money, dateText, day, shipped, received, status } from "./model";
 import { Quote } from "./Quote";
 
 export function JobList({ orders }) {
-  const { data, artisan, navigate } = useApp();
+  const { data, artisan, navigate, account } = useApp();
   const list = data.jobs.filter((j) => Boolean(j.shipments) === orders);
   const title = orders ? "Orders" : artisan ? "Quote requests" : "My quotes";
   return (
@@ -24,19 +24,21 @@ export function JobList({ orders }) {
           text={
             orders
               ? "Accepted quotes will appear here."
-              : artisan
-                ? "Open the bulk buyer workspace to send a request."
-                : "Choose a design to send your first bulk request."
+              : artisan && account
+                ? "Buyer requests for your designs will appear here."
+                : artisan
+                  ? "Open the bulk buyer workspace to send a request."
+                  : "Choose a design to send your first bulk request."
           }
           button={
             orders
               ? "View quotes"
-              : artisan
+              : artisan && !account
                 ? "Open bulk buyer workspace"
                 : "View designs"
           }
           action={() => {
-            if (!orders && artisan) location.hash = "buyer";
+            if (!orders && artisan && !account) location.hash = "sandbox-buyer";
             else navigate(orders ? "quotes" : "catalogue");
           }}
         />
@@ -68,7 +70,9 @@ function QuoteSummary({ job }) {
   const { notify } = useApp();
   async function copy() {
     const message = [
-      "Naaz Studio · Lucknow | Quote #" + job.id.slice(0, 6).toUpperCase(),
+      (job.design.studio || "Naaz Studio · Lucknow") +
+        " | Quote #" +
+        job.id.slice(0, 6).toUpperCase(),
       job.design.name +
         " · " +
         q.qty +
@@ -139,8 +143,9 @@ function QuoteSummary({ job }) {
   );
 }
 function Handoff({ job, role }) {
+  if (useApp().account) return <p>Waiting for the {role} to respond.</p>;
   return (
-    <a className="how" href={"#" + role + "/" + job.id}>
+    <a className="how" href={"#sandbox-" + role + "/" + job.id}>
       Continue as {role === "artisan" ? "artisan" : "bulk buyer"}{" "}
       <ArrowRight size={17} />
     </a>
@@ -182,7 +187,9 @@ function Acceptance({ job }) {
         name="address"
         maxLength="200"
         defaultValue={
-          pickup ? "Naaz Studio, Lucknow" : "12 Sample Lane, " + job.request.pin
+          pickup
+            ? job.design.studio || "Naaz Studio, Lucknow"
+            : "12 Sample Lane, " + job.request.pin
         }
       />
       <Submit>Accept quote & place order</Submit>
@@ -360,8 +367,8 @@ export function Job({ job }) {
           <h3>Original request</h3>
           <Summary
             items={[
-              ["Buyer", "Tara Boutique"],
-              ["Artisan", "Naaz Studio"],
+              ["Buyer", job.buyer || "Tara Boutique"],
+              ["Artisan", design.studio || "Naaz Studio"],
               ["Quantity", request.qty + " pieces"],
               ["Embroidery", request.embroidery],
               ["Colour", request.color],
@@ -394,7 +401,10 @@ export function Job({ job }) {
             ) : (
               <>
                 <h2>Request sent</h2>
-                <p>Naaz Studio can now prepare your quotation in Hindi.</p>
+                <p>
+                  {design.studio || "Naaz Studio"} can now prepare your
+                  quotation in Hindi.
+                </p>
                 <Handoff role="artisan" job={job} />
               </>
             ))}
@@ -408,8 +418,9 @@ export function Job({ job }) {
             <>
               <h2>Direct payment</h2>
               <p>
-                {money(job.quote.total)} payable to Naaz Studio. This is a
-                simulation. No money changes hands.
+                {money(job.quote.total)} payable to{" "}
+                {design.studio || "Naaz Studio"}. This is a simulation. No money
+                changes hands.
               </p>
               {pending && !artisan && (
                 <button

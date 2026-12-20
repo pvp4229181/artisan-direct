@@ -56,34 +56,42 @@ export function Home() {
         </section>
         <h2>Choose your workspace</h2>
         <div className="portals">
-          <a href="#buyer">
+          <article>
             <img alt="" src="buyer.webp" />
             <div>
               <h3>Bulk buyer</h3>
               <p>
                 Browse designs, request custom quotes and track your orders.
               </p>
-              <span>
-                Enter as buyer <ArrowRight size={18} />
-              </span>
+              <div className="accountActions">
+                <a className="primary" href="#buyer/login">
+                  Log in
+                </a>
+                <a href="#buyer/signup">Sign up</a>
+              </div>
             </div>
-          </a>
-          <a href="#artisan">
+          </article>
+          <article>
             <img alt="" src="artisan.webp" />
             <div>
               <h3>Artisan</h3>
               <p>
                 Manage designs, quote in Hindi and dispatch orders in batches.
               </p>
-              <span>
-                Enter as artisan <ArrowRight size={18} />
-              </span>
+              <div className="accountActions">
+                <a className="primary" href="#artisan/login">
+                  Log in
+                </a>
+                <a href="#artisan/signup">Sign up</a>
+              </div>
             </div>
-          </a>
+          </article>
         </div>
         <p className="caption">
-          Demo workspaces use sample data saved in this browser. The guided demo
-          starts fresh each time.
+          <a href="#sandbox-artisan" className="how">
+            Try listing a design by voice without an account{" "}
+            <ArrowRight size={16} />
+          </a>
         </p>
       </main>
     </>

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { Account, api } from "./Account";
 import { createRoot } from "react-dom/client";
 import {
   Heart,
@@ -46,8 +47,12 @@ function serialize(data) {
   }));
   return JSON.stringify({ ...data, jobs });
 }
-function Workspace({ role, jobId }) {
-  const [data, setData] = useState(read);
+function Workspace({ role, jobId, session, logout }) {
+  const account = session?.user;
+  const [data, setData] = useState(() => session?.data || read());
+  const writing = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const refreshId = useRef(0);
   const initialJob = data.jobs.find((j) => j.id === jobId);
   const [page, setPage] = useState(
     initialJob ? (initialJob.shipments ? "orders" : "quotes") : "catalogue",
@@ -69,6 +74,10 @@ function Workspace({ role, jobId }) {
     window.scrollTo(0, 0);
   }
   useEffect(() => {
+    if (account) {
+      window.addEventListener("focus", refresh);
+      return () => window.removeEventListener("focus", refresh);
+    }
     function sync(e) {
       if (e.key === storage) {
         setData(read());
@@ -87,7 +96,20 @@ function Workspace({ role, jobId }) {
       return () => clearTimeout(timer);
     }
   }, [message, error]);
-  async function save(update, after) {
+  async function refresh() {
+    if (writing.current) return;
+    const id = ++refreshId.current;
+    try {
+      const result = await api({ role, action: "load" });
+      if (id !== refreshId.current) return;
+      if (result.user.id !== account.id) return logout();
+      setData(result.data);
+    } catch (e) {
+      if (e.status === 401) logout();
+      else fail(e.message);
+    }
+  }
+  async function save(update, after, command) {
     function commit() {
       const next = update(read());
       localStorage.setItem(storage, serialize(next));
@@ -96,9 +118,25 @@ function Workspace({ role, jobId }) {
       after?.();
     }
     try {
+      if (account) {
+        if (writing.current) return;
+        writing.current = true;
+        setBusy(true);
+        refreshId.current++;
+        try {
+          const result = await api({ ...command, role, userId: account.id });
+          if (result.data) setData(result.data);
+          after?.();
+        } finally {
+          writing.current = false;
+          setBusy(false);
+        }
+        return;
+      }
       if (navigator.locks) await navigator.locks.request(storage, commit);
       else commit();
     } catch (e) {
+      if (e.status === 401) return logout();
       fail(
         e.name === "QuotaExceededError"
           ? "Browser storage full. Try a smaller image or reset the demo."
@@ -124,6 +162,7 @@ function Workspace({ role, jobId }) {
         navigate(action === "accept" ? "orders" : page, active);
         notify(notice);
       },
+      { action, id: job.id, version: job.version, payload },
     );
   }
   const tabs = {
@@ -147,6 +186,8 @@ function Workspace({ role, jobId }) {
         act,
         modal,
         error,
+        account,
+        busy,
       }}
     >
       <header>
@@ -157,7 +198,10 @@ function Workspace({ role, jobId }) {
               <button
                 key={key}
                 aria-current={page === key ? "page" : undefined}
-                onClick={() => navigate(key)}
+                onClick={() => {
+                  navigate(key);
+                  if (account) refresh();
+                }}
               >
                 {text}
                 {key === "quotes" && pending > 0 && (
@@ -203,33 +247,53 @@ function Workspace({ role, jobId }) {
         )}
       </main>
       <footer className="wrap">
-        <span>Artisan Direct · Demo data on this browser</span>
-        <button onClick={() => show("reset")}>
-          <RotateCcw size={15} />
-          Reset data
-        </button>
+        {account ? (
+          <>
+            <span>
+              {account.name} · {artisan ? "Artisan" : "Bulk buyer"}
+            </span>
+            <button onClick={() => save(null, logout, { action: "logout" })}>
+              Log out
+            </button>
+          </>
+        ) : (
+          <>
+            <span>Guest demo · Data on this browser</span>
+            <button onClick={() => show("reset")}>
+              <RotateCcw size={15} />
+              Reset data
+            </button>
+          </>
+        )}
       </footer>
       {modal === "workspaces" && (
         <Dialog title="Workspaces">
           <div className="padding">
-            <h2>{artisan ? "Naaz Studio" : "Tara Boutique"}</h2>
-            <p>
-              {artisan
-                ? "Artisan workspace · Lucknow"
-                : "Bulk buyer workspace · Kanpur"}
-            </p>
+            <h2>
+              {account?.name || (artisan ? "Naaz Studio" : "Tara Boutique")}
+            </h2>
+            <p>{artisan ? "Artisan workspace" : "Bulk buyer workspace"}</p>
             <div className="workspaceLinks">
-              <a
-                className="outline"
-                href={
-                  "#" +
-                  (artisan ? "buyer" : "artisan") +
-                  (job ? "/" + job.id : "")
-                }
-              >
-                {artisan ? <ShoppingBag size={18} /> : <Store size={18} />}Open{" "}
-                {artisan ? "bulk buyer" : "artisan"} workspace
-              </a>
+              {account ? (
+                <button
+                  className="outline"
+                  onClick={() => save(null, logout, { action: "logout" })}
+                >
+                  Log out
+                </button>
+              ) : (
+                <a
+                  className="outline"
+                  href={
+                    "#sandbox-" +
+                    (artisan ? "buyer" : "artisan") +
+                    (job ? "/" + job.id : "")
+                  }
+                >
+                  {artisan ? <ShoppingBag size={18} /> : <Store size={18} />}
+                  Open {artisan ? "bulk buyer" : "artisan"} workspace
+                </a>
+              )}
               <a className="primary" href="#demo">
                 <Play size={16} />
                 Start guided demo
@@ -334,7 +398,15 @@ function App() {
   if (role === "demo")
     return <GuidedDemo key={route} startAtQuote={jobId === "quote"} />;
   if (role === "artisan" || role === "buyer")
-    return <Workspace key={route} role={role} jobId={jobId} />;
+    return (
+      <Account key={route} role={role} mode={jobId}>
+        {(session, logout) => (
+          <Workspace role={role} session={session} logout={logout} />
+        )}
+      </Account>
+    );
+  if (role === "sandbox-artisan" || role === "sandbox-buyer")
+    return <Workspace key={route} role={role.slice(8)} jobId={jobId} />;
   return <Home />;
 }
 createRoot(document.querySelector("#root")).render(<App />);

@@ -25,7 +25,7 @@ const accounts = z.object({
 const name = z.string().trim().min(2).max(60);
 const marketKey = "market/v1.json";
 const options = { access: "private", addRandomSuffix: false };
-const cookieName = "ad_session";
+const cookieName = (role) => "ad_session_" + role;
 const seconds = 604800;
 async function read(key) {
   const file = await get(key, { access: "private", useCache: false });
@@ -42,10 +42,10 @@ async function write(key, value, extra = {}) {
     ...extra,
   });
 }
-function sessionCookie(res, token) {
+function sessionCookie(res, token, role) {
   res.setHeader(
     "Set-Cookie",
-    cookieName +
+    cookieName(role) +
       "=" +
       token +
       "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" +
@@ -83,7 +83,7 @@ async function authenticate(body, res) {
     { user, expires: Date.now() + seconds * 1000 },
     { ttlDays: 7 },
   );
-  sessionCookie(res, token);
+  sessionCookie(res, token, input.role);
   return user;
 }
 export default async function handler(req, res) {
@@ -99,14 +99,18 @@ export default async function handler(req, res) {
       return res
         .status(403)
         .json({ error: "Open Artisan Direct to continue." });
-    const body = z.object({ action: z.string() }).passthrough().parse(req.body);
-    const token = req.headers.cookie?.match(
-      /(?:^|;\s*)ad_session=([a-f0-9]{64})(?:;|$)/,
-    )?.[1];
+    const body = z
+      .object({ action: z.string(), role })
+      .passthrough()
+      .parse(req.body);
+    const token = req.headers.cookie
+      ?.split(/;\s*/)
+      .find((item) => item.startsWith(cookieName(body.role) + "="))
+      ?.split("=")[1];
     const key = token && "sessions/" + hash(token) + ".json";
     if (body.action === "logout") {
       if (key) await del(key, options);
-      sessionCookie(res, "");
+      sessionCookie(res, "", body.role);
       return res.json({});
     }
     let user;

@@ -51,9 +51,15 @@ export function Field({ label, options, ...props }) {
   );
 }
 export function Submit({ children, ...props }) {
+  const { busy } = useApp() || {};
   return (
-    <button className="primary" type="submit" {...props}>
-      {children}
+    <button
+      className="primary"
+      type="submit"
+      {...props}
+      disabled={busy || props.disabled}
+    >
+      {busy ? "Saving…" : children}
       <ArrowRight size={18} />
     </button>
   );

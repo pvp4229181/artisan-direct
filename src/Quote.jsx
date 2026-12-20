@@ -4,17 +4,19 @@ import { Field, Summary, Submit, useApp } from "./ui";
 import { calculate, day, money, deliveryMethods, example } from "./model";
 import { parseSpeech, speechError, transcript } from "./speech";
 
-function VoiceHelp() {
+const listingExample = "सफेद सूती कुर्ती पर फूलों की चिकनकारी, कीमत आठ सौ पचास रुपये";
+function VoiceHelp({ listing }) {
   const [hint, setHint] = useState("");
   async function copyLink() {
-    const url = new URL("#demo/quote", location.href).href;
+    const url = new URL(
+      listing ? "#sandbox-artisan" : "#demo/quote",
+      location.href,
+    ).href;
     try {
       await navigator.clipboard.writeText(url);
-      setHint(
-        "Paste the link into Chrome to open a fresh 50-piece sample quote.",
-      );
+      setHint("Paste the link into Chrome to open the demo.");
     } catch {
-      setHint("Open this sample quote in Chrome: " + url);
+      setHint("Open this demo in Chrome: " + url);
     }
   }
   return (
@@ -24,11 +26,11 @@ function VoiceHelp() {
         <ChevronDown size={17} />
       </summary>
       <small>
-        In-app browsers can limit speech recognition. Open the sample quote
-        directly in Chrome and allow microphone access.
+        In-app browsers can limit speech recognition. Open the demo directly in
+        Chrome and allow microphone access.
       </small>
       <button className="link" type="button" onClick={copyLink}>
-        Copy sample quote link
+        Copy demo link
       </button>
       {hint && <small role="status">{hint}</small>}
       <small>
@@ -39,7 +41,7 @@ function VoiceHelp() {
   );
 }
 
-function Voice({ apply, busy, setBusy }) {
+export function Voice({ apply, busy, setBusy, listing = false }) {
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const [text, setText] = useState("");
   const [feedback, help] = useState("");
@@ -83,9 +85,7 @@ function Voice({ apply, busy, setBusy }) {
         if (mic.current !== recognition) return;
         clearTimeout(timer.current);
         setBusy("listening");
-        help(
-          "Listening in Hindi… Say the quantity, embroidery and delivery charge.",
-        );
+        help("Listening in Hindi… Speak clearly, then pause.");
       };
       recognition.onresult = (event) => {
         if (mic.current !== recognition) return;
@@ -110,6 +110,10 @@ function Voice({ apply, busy, setBusy }) {
     }
   }
   function populate(value) {
+    if (listing) {
+      help(apply(value));
+      return;
+    }
     const parsed = parseSpeech(value);
     apply(parsed);
     const names = Object.keys(parsed).map(
@@ -150,7 +154,7 @@ function Voice({ apply, busy, setBusy }) {
         aria-label="Hindi transcript"
         rows={2}
         value={text}
-        placeholder={example}
+        placeholder={listing ? listingExample : example}
         onChange={(e) => {
           setText(e.target.value);
           help("");
@@ -162,8 +166,9 @@ function Voice({ apply, busy, setBusy }) {
           className="link"
           disabled={!!busy}
           onClick={() => {
-            setText(example);
-            populate(example);
+            const phrase = listing ? listingExample : example;
+            setText(phrase);
+            populate(phrase);
           }}
         >
           Try sample phrase
@@ -177,7 +182,7 @@ function Voice({ apply, busy, setBusy }) {
           Apply transcript
         </button>
       </div>
-      <VoiceHelp />
+      <VoiceHelp listing={listing} />
     </section>
   );
 }
@@ -196,7 +201,9 @@ export function Quote({ job }) {
   const [draft, set] = useState({
     qty: job.request.qty,
     embroidery: job.request.embroidery,
-    costs: job.design.costs,
+    ...(job.design.price
+      ? { unitPrice: job.design.price }
+      : { costs: job.design.costs }),
     method: "Courier",
     fee: 0,
     dispatch: day(12),
@@ -209,9 +216,13 @@ export function Quote({ job }) {
     qty: Number(draft.qty),
     fee: pickup ? 0 : Number(draft.fee),
     arrival: pickup ? draft.dispatch : draft.arrival,
-    costs: Object.fromEntries(
-      Object.entries(draft.costs).map(([k, v]) => [k, Number(v)]),
-    ),
+    ...(job.design.price
+      ? { unitPrice: Number(draft.unitPrice) }
+      : {
+          costs: Object.fromEntries(
+            Object.entries(draft.costs).map(([k, v]) => [k, Number(v)]),
+          ),
+        }),
   };
   const { production, markup, subtotal, total } = calculate(terms);
   function update(values) {
@@ -245,30 +256,40 @@ export function Quote({ job }) {
           {...field("embroidery")}
         />
       </div>
-      <details>
-        <summary>
-          Private workshop rates <ChevronDown size={17} />
-        </summary>
-        <p>
-          Amounts in ₹ per piece unless marked otherwise. Changes apply to this
-          quote.
-        </p>
-        <div className="pair">
-          {Object.entries(rateNames).map(([k, label]) => (
-            <Field
-              key={k}
-              label={label}
-              type="number"
-              min="0"
-              max={k === "markup" ? 100 : 50000}
-              value={draft.costs[k]}
-              onChange={(e) =>
-                update({ costs: { ...draft.costs, [k]: e.target.value } })
-              }
-            />
-          ))}
-        </div>
-      </details>
+      {job.design.price ? (
+        <Field
+          label="Selling price per piece (₹)"
+          type="number"
+          min="1"
+          max="1000000"
+          {...field("unitPrice")}
+        />
+      ) : (
+        <details>
+          <summary>
+            Private workshop rates <ChevronDown size={17} />
+          </summary>
+          <p>
+            Amounts in ₹ per piece unless marked otherwise. Changes apply to
+            this quote.
+          </p>
+          <div className="pair">
+            {Object.entries(rateNames).map(([k, label]) => (
+              <Field
+                key={k}
+                label={label}
+                type="number"
+                min="0"
+                max={k === "markup" ? 100 : 50000}
+                value={draft.costs[k]}
+                onChange={(e) =>
+                  update({ costs: { ...draft.costs, [k]: e.target.value } })
+                }
+              />
+            ))}
+          </div>
+        </details>
+      )}
       <div className="pair">
         <Field
           label="Delivery method"
@@ -308,8 +329,12 @@ export function Quote({ job }) {
       )}
       <Summary
         items={[
-          ["Production and setup", money(production)],
-          ["Markup (" + terms.costs.markup + "%)", money(markup)],
+          ...(job.design.price
+            ? []
+            : [
+                ["Production and setup", money(production)],
+                ["Markup (" + terms.costs.markup + "%)", money(markup)],
+              ]),
           ["Product subtotal", money(subtotal)],
           ["Delivery", money(terms.fee)],
           ["Buyer total", money(total)],

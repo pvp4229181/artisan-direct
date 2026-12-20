@@ -11,17 +11,11 @@ import {
   Check,
   Trash2,
 } from "lucide-react";
-import {
-  money,
-  rates,
-  day,
-  calculate,
-  deleteDesign,
-  initialData,
-} from "./model";
+import { money, day, calculate, deleteDesign } from "./model";
 import { Dialog, Field, Empty, Submit, useApp } from "./ui";
-const samplePhotos = initialData().designs;
+import { NewDesign } from "./NewDesign";
 const price = (d) =>
+  d.price ??
   Math.ceil(
     calculate({ qty: 50, embroidery: "Basic", costs: d.costs, fee: 0 })
       .subtotal / 50,
@@ -38,7 +32,7 @@ export function Catalogue({ saved }) {
     (d) =>
       (!saved || data.saved.includes(d.id)) &&
       (fabric === "All fabrics" || fabric === d.fabric) &&
-      [d.name, d.color, d.motif, d.fabric]
+      [d.name, d.color, d.motif, d.fabric, d.description, d.studio]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -48,15 +42,18 @@ export function Catalogue({ saved }) {
       (a, b) => (price(a) - price(b)) * (sort === "Lowest price" ? 1 : -1),
     );
   function favorite(id) {
-    save((current) =>
-      current.designs.some((d) => d.id === id)
-        ? {
-            ...current,
-            saved: current.saved.includes(id)
-              ? current.saved.filter((i) => i !== id)
-              : [...current.saved, id],
-          }
-        : current,
+    save(
+      (current) =>
+        current.designs.some((d) => d.id === id)
+          ? {
+              ...current,
+              saved: current.saved.includes(id)
+                ? current.saved.filter((i) => i !== id)
+                : [...current.saved, id],
+            }
+          : current,
+      null,
+      { action: "save", id, payload: !data.saved.includes(id) },
     );
   }
   return (
@@ -163,7 +160,7 @@ export function Catalogue({ saved }) {
                 <ArrowUpRight size={20} />
               </div>
               <div className="muted">
-                {d.fabric} · {d.motif}
+                {d.studio || d.fabric} · {d.motif}
               </div>
               <div className="price">
                 <strong>{money(price(d))}</strong> / piece{" "}
@@ -211,6 +208,11 @@ export function Catalogue({ saved }) {
                 ? "Use List design to add a kurti to your catalogue."
                 : "The workshop has no active listings."}
             </p>
+            {!artisan && (
+              <a className="how" href="#demo">
+                Browse sample designs in the guided demo
+              </a>
+            )}
           </section>
         ) : saved && !data.saved.length ? (
           <Empty
@@ -248,6 +250,7 @@ function DeleteDialog({ design }) {
         close();
         notify("Design deleted from the catalogue");
       },
+      { action: "delete", id: design.id },
     );
   }
   return (
@@ -294,6 +297,7 @@ function Request({ design }) {
         navigate("quotes", id);
         notify("Quote request sent to the workshop");
       },
+      { action: "request", id: design.id, jobId: id, payload: request },
     );
   }
   return (
@@ -303,15 +307,18 @@ function Request({ design }) {
         <div className="padding">
           <div className="location">
             <MapPin size={15} />
-            Naaz Studio · Lucknow
+            {design.studio || "Naaz Studio · Lucknow"}
           </div>
           <h2>{design.name}</h2>
+          {design.description && <p>{design.description}</p>}
           <p>
             {design.fabric} · {design.motif} · Minimum {design.min} pieces
           </p>
           <p>
-            <b>{money(price(design))} per piece</b> for 50 with basic
-            embroidery, before delivery.
+            <b>{money(price(design))} per piece</b>{" "}
+            {design.price
+              ? "before delivery."
+              : "for 50 with basic embroidery, before delivery."}
           </p>
           {artisan ? (
             <button className="outline" onClick={close}>
@@ -375,128 +382,6 @@ function Request({ design }) {
             </form>
           )}
         </div>
-      </div>
-    </Dialog>
-  );
-}
-function NewDesign() {
-  const { save, navigate, notify } = useApp();
-  const [img, image] = useState(samplePhotos[0].img);
-  const [error, fail] = useState("");
-  function upload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 900000
-    ) {
-      fail("Choose a JPG, PNG or WebP under 900 KB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      image(reader.result);
-      fail("");
-    };
-    reader.onerror = () => fail("Try a different photo.");
-    reader.readAsDataURL(file);
-  }
-  function submit(e) {
-    e.preventDefault();
-    const { min, cost, ...details } = Object.fromEntries(
-      new FormData(e.target),
-    );
-    const design = {
-      ...details,
-      min: Number(min),
-      id: crypto.randomUUID(),
-      img,
-      costs: { ...rates, fabric: Number(cost) },
-    };
-    save(
-      (current) => ({ ...current, designs: [design, ...current.designs] }),
-      () => {
-        navigate("catalogue");
-        notify("Design published to the buyer catalogue");
-      },
-    );
-  }
-  return (
-    <Dialog title="List design">
-      <div className="padding">
-        <h2>List a design</h2>
-        <form onSubmit={submit}>
-          <label>Choose a sample or upload a photo</label>
-          <div className="samples">
-            {samplePhotos.map((d) => (
-              <button
-                type="button"
-                aria-pressed={d.img === img}
-                key={d.id}
-                onClick={() => {
-                  image(d.img);
-                  fail("");
-                }}
-              >
-                <img src={d.img} alt={d.color} />
-              </button>
-            ))}
-          </div>
-          <input
-            aria-label="Upload design photo"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={upload}
-          />
-          {img.startsWith("data:") && (
-            <img className="thumbnail" src={img} alt="Uploaded preview" />
-          )}
-          {error && <span role="alert">{error}</span>}
-          <Field
-            name="name"
-            label="Design name"
-            maxLength="55"
-            pattern=".*[^ ].*"
-            placeholder="e.g. Tara Cotton Kurti"
-          />
-          <div className="pair">
-            <Field
-              name="fabric"
-              label="Fabric"
-              options={["Cotton", "Chanderi", "Mulmul", "Silk"]}
-            />
-            <Field name="color" label="Colour" maxLength="40" />
-          </div>
-          <Field
-            name="motif"
-            label="Embroidery motif"
-            maxLength="60"
-            defaultValue="Floral jaal"
-          />
-          <div className="pair">
-            <Field
-              name="min"
-              label="Minimum pieces"
-              type="number"
-              min="1"
-              max="50"
-              defaultValue="10"
-            />
-            <Field
-              name="cost"
-              label="Fabric cost per piece (₹)"
-              type="number"
-              min="1"
-              max="50000"
-              defaultValue="220"
-            />
-          </div>
-          <small>
-            The catalogue price uses basic embroidery for 50 pieces. You can
-            adjust all rates when quoting.
-          </small>
-          <Submit disabled={!!error}>Publish design</Submit>
-        </form>
       </div>
     </Dialog>
   );

@@ -26,7 +26,11 @@ export const rates = {
   markup: 20,
 };
 export const example = "पचास कुर्तियाँ, भारी कढ़ाई, डिलीवरी सात सौ रुपये";
-export function calculate({ qty, embroidery, fee, costs }) {
+export function calculate({ qty, embroidery, fee, costs, unitPrice }) {
+  if (unitPrice !== undefined) {
+    const subtotal = qty * Number(unitPrice);
+    return { subtotal, total: subtotal + fee };
+  }
   const labour = costs[embroidery.toLowerCase()];
   const production =
     (costs.fabric + labour + costs.finishing + costs.packaging) * qty +
@@ -96,8 +100,16 @@ export function transition(job, role, action, payload) {
   switch (action) {
     case "quote": {
       check("artisan", "Requested");
-      const { qty, embroidery, fee, method, dispatch, arrival, costs } =
-        payload;
+      const {
+        qty,
+        embroidery,
+        fee,
+        method,
+        dispatch,
+        arrival,
+        costs,
+        unitPrice,
+      } = payload;
       if (
         !Number.isInteger(qty) ||
         qty < job.design.min ||
@@ -106,7 +118,10 @@ export function transition(job, role, action, payload) {
         !deliveryMethods.includes(method) ||
         fee < 0 ||
         !Number.isFinite(fee) ||
-        Object.values(costs).some((x) => !Number.isFinite(x) || x < 0) ||
+        (job.design.price !== undefined
+          ? !Number.isInteger(unitPrice) || unitPrice < 1
+          : !costs ||
+            Object.values(costs).some((x) => !Number.isFinite(x) || x < 0)) ||
         dispatch < day() ||
         arrival < dispatch
       )
@@ -125,6 +140,7 @@ export function transition(job, role, action, payload) {
           arrival,
           subtotal,
           total,
+          unitPrice,
         },
       };
     }

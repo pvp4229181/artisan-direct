@@ -32,13 +32,19 @@ The published listing keeps the original description and a buyer-facing English 
 3. Check the description and ₹850 per piece. The form generates a title from the description, recognises common fabrics and defaults to a 10-piece minimum. Tap **Publish design**.
 4. Open the workspace menu and switch to **Bulk buyer**. Sign up separately for that role. Open the new listing to request 50 pieces. The artisan’s quote starts at ₹42,500 before delivery.
 
-## Two-minute walkthrough
+## Three-step demo
 
-1. Select **Start guided demo**. As the bulk buyer, open **Noor Ivory Kurti** and send the prefilled request for 50 pieces.
-2. On the [artisan’s quote form](https://artisan-direct.vercel.app/#demo/quote), tap **बोलें** and say “पचास कुर्तियाँ, भारी कढ़ाई, डिलीवरी सात सौ रुपये”. Check the fields filled by the browser. Use **Apply transcript** after manual edits. **Try sample phrase** runs the same parser without the microphone.
-3. Check the editable workshop rates. The example uses ₹590 per piece plus ₹500 setup, 20% markup and ₹700 delivery. Send the ₹36,700 quote.
-4. As **Buyer**, ask for a revision or accept the quote. Simulate sending payment. As **Artisan**, confirm payment and record two dispatches of 30 and 20 pieces.
-5. As **Buyer**, confirm receipt of each shipment. Use **Replay demo** to start over. The guided order lasts for the current visit and resets on refresh.
+1. Open the [guided demo](https://artisan-direct.vercel.app/#demo). As the buyer, send the English request for 50 Noor Ivory kurtis. The page switches to the artisan.
+2. Choose **Hear request in Hindi**. Tap **Speak reply** to dictate a Hindi answer or **Use sample reply** to try it without a microphone. Choose **Send reply & quote**. The sample quote is fixed at ₹36,700 including ₹700 for delivery.
+3. Read the English reply as the buyer. Open **Original Hindi reply** to compare. Optionally accept the quote and simulate delivery of two parcels, 30 and 20 pieces. No payment is collected. Restart or refresh to reset.
+
+## Messages in the workspaces
+
+The buyer can add an English note to a request. The artisan can hear the quantity, colour, embroidery, sizes, PIN, date and translated note. Both participants can continue the conversation under **Messages**. Spoken replies are drafts until the artisan sends them. Messages do not change the price or order status. The quote form still handles pricing. Each conversation holds up to 50 messages and follows the order. Signed-in users with the order open get updates on focus and every 12 seconds while the tab is visible.
+
+Common phrases are translated locally. Custom messages use the browser’s English and Hindi translation model where available. If translation fails, the request can still play the structured order details and the app leaves unsent messages in the editor. Try Chrome with the required language packs. The sample exchange works without a model download. Use fictional information in this prototype.
+
+Custom Hindi playback uses the device voice first. If a Hindi voice is unavailable, the hosted app generates audio from the message text through its own `/api/hindi` function using [eSpeak NG](https://github.com/ianmarmour/espeak-ng.js). The function returns audio without saving it. This fallback needs the Vercel functions runtime. The sample exchange includes recorded Hindi audio.
 
 Use **Try as a guest** on either login screen to explore the six sample products. Guest workspaces share data in the same browser. Changes persist across refreshes until you reset the demo or clear site data.
 

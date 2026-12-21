@@ -16,6 +16,7 @@ const requestSchema = z.object({
   pin: z.string().regex(/^[1-9]\d{5}$/),
   due: date,
   notes: z.string().max(200),
+  notesHi: label(1200).optional(),
 });
 export const listingSchema = z.object({
   name: label(65),

@@ -23,12 +23,8 @@ import {
 import "./conversation.css";
 
 export function HindiPlayback({ text, clip, label, disabled }) {
-  const { playing, speak, stop, unavailable, hi } = useLanguage();
-  const [current, setCurrent] = useState(false);
-  useEffect(() => {
-    if (!playing && !unavailable) setCurrent(false);
-  }, [playing]);
-  const active = playing && current;
+  const { playing, speak, stop, hi } = useLanguage();
+  const active = playing === text;
   return (
     <>
       <button
@@ -40,7 +36,6 @@ export function HindiPlayback({ text, clip, label, disabled }) {
             stop();
             return;
           }
-          setCurrent(true);
           speak(text, clip || { text }, true);
         }}
       >
@@ -51,13 +46,6 @@ export function HindiPlayback({ text, clip, label, disabled }) {
             : "Stop audio"
           : label || (hi ? "हिन्दी में सुनें" : "Hear in Hindi")}
       </button>
-      {unavailable && current && (
-        <small role="alert">
-          {hi
-            ? "आवाज़ शुरू नहीं हुई। फिर कोशिश करें।"
-            : "Audio unavailable. Please retry."}
-        </small>
-      )}
     </>
   );
 }
@@ -66,10 +54,13 @@ export function BuyerRequest({ job, demo = false, disabled = false }) {
   const { hi, speak, stop, playing, unavailable, auto } = useLanguage();
   const { request } = job;
   const note = job.note || request.notes || "";
-  const [result, setResult] = useState(() => localTranslation(note, "en"));
+  const [result, setResult] = useState(
+    () => (!job.note && request.notesHi) || localTranslation(note, "en"),
+  );
   const [pending, wait] = useState(false);
   const [failed, fail] = useState(false);
-  const [current, setCurrent] = useState(false);
+  const [speech, setSpeech] = useState("");
+  const current = !!playing && playing === speech;
   const id = useRef(0);
   const isExample = demo && request.notes === sampleRequest;
   const phrase = isExample ? demoAudio : requestHindi(request, result);
@@ -86,9 +77,7 @@ export function BuyerRequest({ job, demo = false, disabled = false }) {
     },
     [],
   );
-  useEffect(() => {
-    if (!playing) setCurrent(false);
-  }, [playing]);
+
   useEffect(() => {
     if (
       hi &&
@@ -98,7 +87,7 @@ export function BuyerRequest({ job, demo = false, disabled = false }) {
       navigator.userActivation?.hasBeenActive &&
       (!note || result)
     ) {
-      setCurrent(true);
+      setSpeech(phrase);
       speak(phrase, { text: phrase }, true);
     }
   }, [hi]);
@@ -119,11 +108,11 @@ export function BuyerRequest({ job, demo = false, disabled = false }) {
       fail(!translated);
     }
     const message = isExample ? demoAudio : requestHindi(request, translated);
-    setCurrent(true);
     const spoken =
       note && !translated
         ? message + "। खरीदार के अलग संदेश का अनुवाद नहीं हो पाया।"
         : message;
+    setSpeech(spoken);
     speak(spoken, isExample ? "requestDemo" : { text: spoken }, true);
   }
   return (
@@ -285,7 +274,7 @@ export function Composer({
         onChange={(e) => change(e.target.value)}
         lang={artisan ? "hi" : "en"}
         placeholder={
-          artisan ? "अपना जवाब हिन्दी में बोलें या लिखें…" : "Write in English…"
+          artisan ? "जैसे, हाँ हम दस दिन में डिलीवरी कर सकते हैं।" : "Write in English…"
         }
       />
       {artisan && !Speech && (
@@ -297,6 +286,21 @@ export function Composer({
       )}
       {feedback && <small role="status">{t(feedback)}</small>}
       {preview && <small className="translationPreview">{preview}</small>}
+      {artisan && text.trim() && !busy && text.length <= 400 && (
+        <HindiPlayback
+          text={text}
+          label={hi ? "अपना जवाब सुनें" : "Play my reply"}
+          clip={text === sampleReply ? "replyDemo" : null}
+          disabled={pending || saving}
+        />
+      )}
+      {text.length > 400 && (
+        <small role="alert">
+          {hi
+            ? "जवाब को 400 अक्षरों तक छोटा करें।"
+            : "Shorten your reply to 400 characters."}
+        </small>
+      )}
       <div className="composerTools">
         <button
           type="button"
@@ -305,7 +309,7 @@ export function Composer({
           onClick={() => {
             stop();
             populate(sample);
-            if (demo) speak(sample, "replyDemo", true);
+            if (demo && auto) speak(sample, "replyDemo", true);
           }}
         >
           {hi

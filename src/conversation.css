@@ -193,3 +193,9 @@
     padding: 7px 11px;
   }
 }
+.composer > .playMessage {
+  align-self: flex-start;
+  padding: 5px 10px;
+  min-height: 31px;
+  font-size: 13px;
+}

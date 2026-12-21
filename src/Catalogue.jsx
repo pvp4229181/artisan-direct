@@ -1,3 +1,4 @@
+import { translateMessage } from "./messages";
 import { amountClips } from "./recordings";
 import { useLanguage, Listen } from "./Language";
 import { displayDesign } from "./products";
@@ -318,10 +319,20 @@ function DeleteDialog({ design }) {
 function Request({ design }) {
   const { t, hi } = useLanguage();
   const { artisan, save, navigate, notify, close } = useApp();
-  function submit(e) {
+  const [translating, wait] = useState(false);
+  async function submit(e) {
     e.preventDefault();
-    const request = Object.fromEntries(new FormData(e.target));
+    if (translating) return;
+    const form = e.currentTarget;
+    const request = Object.fromEntries(new FormData(form));
     request.qty = Number(request.qty);
+    if (request.notes.trim()) {
+      wait(true);
+      const translated = await translateMessage(request.notes, "en", 2000);
+      wait(false);
+      if (!form.isConnected) return;
+      if (translated) request.notesHi = translated;
+    }
     const id = crypto.randomUUID();
     const job = { id, request, stage: "Requested", created: day() };
     save(
@@ -376,7 +387,7 @@ function Request({ design }) {
               {t("Back to designs")}
             </button>
           ) : (
-            <form onSubmit={submit}>
+            <form onSubmit={submit} inert={translating}>
               <div className="pair">
                 <Field
                   name="qty"
@@ -430,7 +441,9 @@ function Request({ design }) {
                 placeholder="e.g. Please pack each kurti separately."
               />
               <small>The artisan can listen to your request in Hindi.</small>
-              <Submit>Request bulk quote</Submit>
+              <Submit disabled={translating}>
+                {translating ? "Translating request…" : "Request bulk quote"}
+              </Submit>
             </form>
           )}
         </div>

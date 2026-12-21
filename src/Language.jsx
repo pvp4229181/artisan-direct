@@ -54,7 +54,7 @@ export function LanguageProvider({ children, enabled = true }) {
     function recorded() {
       const active = {};
       utterance.current = active;
-      play(true);
+      play(message);
       warn(false);
       function finish(error) {
         if (utterance.current !== active) return;
@@ -84,7 +84,7 @@ export function LanguageProvider({ children, enabled = true }) {
       if (e.type === "error") recorded();
     };
     warn(false);
-    play(true);
+    play(message);
     try {
       engine.speak(line);
     } catch {

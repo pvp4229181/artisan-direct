@@ -210,13 +210,14 @@ function translatePart(text, from) {
   return null;
 }
 export function localTranslation(text, from) {
+  if (!text.trim()) return null;
   const whole = translatePart(text, from);
   if (whole) return whole;
   const parts = text.split(/(?<=[.!?।])\s+/).map((x) => translatePart(x, from));
   return parts.every(Boolean) ? parts.join(" ") : null;
 }
 const engines = new Map();
-export async function translateMessage(input, from) {
+export async function translateMessage(input, from, timeout = 15000) {
   const text = input.trim();
   if (!text) return "";
   if (from === "hi" && !hasHindi(text)) return text;
@@ -239,7 +240,7 @@ export async function translateMessage(input, from) {
     const translated = await Promise.race([
       engines.get(from).then((engine) => engine?.translate(text)),
       new Promise((resolve) => {
-        timer = setTimeout(resolve, 15000);
+        timer = setTimeout(resolve, timeout);
       }),
     ]);
     if (

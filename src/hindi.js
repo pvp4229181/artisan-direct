@@ -1,4 +1,10 @@
 export const hindi = {
+  "Send a request in English. Hear it in Hindi. See the artisan’s reply in English, all in one demo.":
+    "खरीदार का अनुरोध हिन्दी में सुनें। हिन्दी में जवाब दें और देखें कि खरीदार को वह अंग्रेज़ी में कैसे मिलता है।",
+  "Reply sent in English": "जवाब अंग्रेज़ी में भेज दिया गया",
+  "Check the message and try again.": "संदेश जाँचकर फिर कोशिश करें।",
+  "This conversation has reached its 50-message demo limit.":
+    "इस बातचीत की 50 संदेशों की सीमा पूरी हो गई है।",
   "Demo Express": "डेमो एक्सप्रेस",
   "Artisan Direct": "आर्टिज़न डायरेक्ट",
   Artisan: "कारीगर",

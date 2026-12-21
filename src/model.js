@@ -98,6 +98,25 @@ export function transition(job, role, action, payload) {
       );
   };
   switch (action) {
+    case "message": {
+      if (
+        !["buyer", "artisan"].includes(role) ||
+        !payload.en?.trim() ||
+        !payload.hi?.trim() ||
+        payload.en.length > 1200 ||
+        payload.hi.length > 1200
+      )
+        throw Error("Check the message and try again.");
+      if ((job.messages?.length || 0) >= 50)
+        throw Error("This conversation has reached its 50-message demo limit.");
+      return {
+        ...job,
+        messages: [
+          ...(job.messages || []),
+          { role, en: payload.en, hi: payload.hi },
+        ],
+      };
+    }
     case "quote": {
       check("artisan", "Requested");
       const {

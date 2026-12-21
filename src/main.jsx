@@ -105,6 +105,7 @@ function Workspace({ role, jobId, session, logout }) {
               "Design published to the buyer catalogue": "published",
               "Design deleted from the catalogue": "deleted",
               "Quote sent to the buyer": "waiting",
+              "Reply sent in English": "messageSent",
               "Payment confirmed. Ready for production.": "ship",
               "Dispatch recorded": "sent",
               "Collection recorded": "sent",
@@ -173,7 +174,7 @@ function Workspace({ role, jobId, session, logout }) {
       );
     }
   }
-  function act(action, payload, notice) {
+  function act(action, payload, notice, onSuccess) {
     save(
       (current) => {
         const latest = current.jobs.find((j) => j.id === job.id);
@@ -188,12 +189,21 @@ function Workspace({ role, jobId, session, logout }) {
         };
       },
       () => {
-        navigate(action === "accept" ? "orders" : page, active);
+        if (action !== "message")
+          navigate(action === "accept" ? "orders" : page, active);
+        onSuccess?.();
         notify(notice);
       },
       { action, id: job.id, version: job.version, payload },
     );
   }
+  useEffect(() => {
+    if (!account || !active) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 12000);
+    return () => clearInterval(timer);
+  }, [account, active]);
   const tabs = {
     catalogue: artisan ? "My designs" : "Catalogue",
     quotes: artisan ? "Requests" : "My quotes",

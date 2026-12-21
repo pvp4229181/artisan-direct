@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/hindi.js": {
+      "includeFiles": "node_modules/espeak-ng/dist/espeak-ng.wasm"
+    }
+  }
+}

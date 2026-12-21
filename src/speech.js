@@ -60,6 +60,23 @@ function readNumber(tokens) {
   }
   return sum + (part ?? 0);
 }
+// Convert complete Hindi number phrases without changing the stored transcript.
+export function numberDigits(input) {
+  const tokens = input.normalize().split(/\s+/);
+  const out = [];
+  for (let i = 0; i < tokens.length;) {
+    const start = i;
+    while (i < tokens.length && readNumber([tokens[i]]) !== undefined) i++;
+    if (i === start) {
+      out.push(tokens[i++]);
+      continue;
+    }
+    const parts = tokens.slice(start, i);
+    const number = readNumber(parts);
+    out.push(number === undefined ? parts.join(" ") : String(number));
+  }
+  return out.join(" ");
+}
 // Only accept amounts attached to a unit or field label. The artisan checks each change.
 export function parseSpeech(input) {
   const text = input

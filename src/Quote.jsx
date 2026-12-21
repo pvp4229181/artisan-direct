@@ -50,12 +50,9 @@ function VoiceHelp({ listing }) {
   );
 }
 
-export function Voice({ apply, busy, setBusy, listing = false }) {
-  const { t, hi } = useLanguage();
-  const { speak, stop, auto } = useLanguage();
+export function useDictation({ busy, setBusy, setText, help, populate }) {
+  const { t, speak, stop, auto } = useLanguage();
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const [text, setText] = useState("");
-  const [feedback, help] = useState("");
   const mic = useRef(null);
   const timer = useRef(null);
   useEffect(
@@ -126,6 +123,20 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
       help(speechError(error.name));
     }
   }
+  return { Speech, listen };
+}
+export function Voice({ apply, busy, setBusy, listing = false }) {
+  const { t, hi } = useLanguage();
+  const { speak, stop, auto } = useLanguage();
+  const [text, setText] = useState("");
+  const [feedback, help] = useState("");
+  const { Speech, listen } = useDictation({
+    busy,
+    setBusy,
+    setText,
+    help,
+    populate,
+  });
   function populate(value) {
     if (listing) {
       help(apply(value));
@@ -274,10 +285,6 @@ export function Quote({ job }) {
         if (!busy) act("quote", terms, "Quote sent to the buyer");
       }}
     >
-      <Listen
-        clip="quote"
-        text={`खरीदार को ${job.request.qty} पीस चाहिए। बोलें दबाकर मात्रा, कढ़ाई और डिलीवरी खर्च बताएँ। अभी कुल भाव ${money(total)} है। भेजने से पहले दाम और तारीख जाँच लें।`}
-      />
       <Voice apply={update} busy={busy} setBusy={setBusy} />
       <div className="pair">
         <Field

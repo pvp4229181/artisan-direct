@@ -41,6 +41,7 @@ const quote = z.object({
   arrival: date,
 });
 const actions = {
+  message: z.object({ en: label(1200), hi: label(1200) }),
   quote,
   revise: label(240),
   accept: label(200),

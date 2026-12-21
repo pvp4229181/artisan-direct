@@ -423,12 +423,13 @@ function Request({ design }) {
                 />
               </div>
               <Field
-                label="Customisation (optional)"
+                label="Message to artisan (optional)"
                 name="notes"
                 required={false}
                 maxLength="200"
-                placeholder="e.g. Three-quarter sleeves"
+                placeholder="e.g. Please pack each kurti separately."
               />
+              <small>The artisan can listen to your request in Hindi.</small>
               <Submit>Request bulk quote</Submit>
             </form>
           )}

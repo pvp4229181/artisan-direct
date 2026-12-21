@@ -47,9 +47,9 @@ export function LanguageProvider({ children, enabled = true }) {
       play(false);
     }
   }
-  function speak(message, clip = "error") {
+  function speak(message, clip = "error", forceHindi = false) {
     stop();
-    if (!message || !hi) return;
+    if (!message || (!hi && !forceHindi)) return;
     const engine = window.speechSynthesis;
     function recorded() {
       const active = {};

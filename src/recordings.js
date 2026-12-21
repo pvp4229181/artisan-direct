@@ -44,6 +44,28 @@ export function playHindi(parts, onFinish) {
   let cancelled = false;
   async function start() {
     await context.resume();
+    if (typeof parts === "object" && !Array.isArray(parts)) {
+      const reply = await fetch("/api/hindi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Artisan-Direct": "1",
+        },
+        body: JSON.stringify({ text: parts.text }),
+      });
+      if (!reply.ok) throw Error("Audio unavailable");
+      const buffer = await context.decodeAudioData(await reply.arrayBuffer());
+      if (cancelled) return;
+      const source = context.createBufferSource();
+      sources.push(source);
+      source.buffer = buffer;
+      source.connect(context.destination);
+      source.onended = () => {
+        if (!cancelled) onFinish(false);
+      };
+      source.start();
+      return;
+    }
     const sequence = Array.isArray(parts) ? parts : [parts];
     const buffers = await Promise.all(
       sequence.map((part) => load(typeof part === "number" ? "numbers" : part)),

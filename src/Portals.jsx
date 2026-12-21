@@ -22,9 +22,10 @@ import {
   money,
   day,
 } from "./model";
-import { AppContext } from "./ui";
-import { Job } from "./Jobs";
-import { Catalogue } from "./Catalogue";
+import { BuyerRequest, Composer } from "./Conversation";
+import { sampleRequest } from "./messages";
+import { Check, Truck, Languages, ArrowLeft, PackageCheck } from "lucide-react";
+import "./tour.css";
 
 export function Brand() {
   const { t, hi } = useLanguage();
@@ -60,12 +61,12 @@ export function Home() {
           </h1>
           <p>
             {t(
-              "Follow a 50-piece order as both the boutique buyer and the artisan, from the first quote to delivery.",
+              "Send a request in English. Hear it in Hindi. See the artisan’s reply in English, all in one demo.",
             )}
           </p>
           <a className="start" href="#demo">
             <Play size={16} fill="currentColor" />
-            {t("Start guided demo")}
+            {hi ? "तीन चरणों का डेमो" : "Try the 3-step demo"}
           </a>
         </section>
         <h2>{t("Choose your workspace")}</h2>
@@ -116,228 +117,331 @@ export function Home() {
   );
 }
 
-function nextStep(job) {
-  if (!job)
-    return [
-      1,
-      false,
-      "Choose a design",
-      "Open Noor Ivory Kurti and request a bulk quote for 50 pieces.",
-    ];
-  switch (job.stage) {
-    case "Requested":
-      return [
-        2,
-        true,
-        "Prepare the quote",
-        "Speak in Hindi or select Try sample phrase. Review the rates and send your quote.",
-      ];
-    case "Quoted":
-      return [
-        3,
-        false,
-        "Review the workshop’s offer",
-        "Check the price and dates, then accept the quote to place your order.",
-      ];
-    case "Payment due":
-      return [
-        4,
-        false,
-        "Pay the artisan directly",
-        "Simulate payment to Naaz Studio. This demo uses no real money.",
-      ];
-    case "Payment sent":
-      return [
-        5,
-        true,
-        "Confirm the payment",
-        "Tara Boutique has marked the payment as sent. Confirm receipt to begin production.",
-      ];
-    default: {
-      const pickup = job.quote.method === "Buyer pickup";
-      if (received(job) === job.quote.qty)
-        return [
-          7,
-          false,
-          "Demo complete",
-          "You handled both sides of the order. All " +
-            job.quote.qty +
-            " pieces were " +
-            (pickup ? "collected" : "received") +
-            " for " +
-            money(job.quote.total) +
-            ".",
-        ];
-      const left = job.quote.qty - shipped(job);
-      if (left > 0)
-        return [
-          6,
-          true,
-          pickup ? "Record pickup" : "Dispatch the order",
-          left +
-            " pieces remaining. " +
-            (pickup
-              ? "Record each batch as collected."
-              : "Record each shipment. Use the prefilled quantities to try a split delivery."),
-        ];
-      return [
-        7,
-        false,
-        "Confirm each delivery",
-        "Review the tracking details and confirm receipt for each shipment.",
-      ];
-    }
-  }
-}
-export function GuidedDemo({ startAtQuote }) {
-  const [data, setData] = useState(() => {
-    const demo = initialData();
-    if (startAtQuote) {
-      const design = demo.designs[0];
-      demo.jobs.push({
-        id: crypto.randomUUID(),
-        design,
-        stage: "Requested",
-        created: day(),
-        request: {
-          qty: 50,
-          embroidery: "Heavy",
-          color: design.color,
-          sizes: "Mixed S–XL",
-          pin: "208001",
-          due: day(21),
-        },
-      });
-    }
-    return demo;
-  });
-  const [modal, show] = useState(null);
-  const [error, notify] = useState("");
-  const job = data.jobs[0];
-  const [step, artisan, title, instruction] = nextStep(job);
-  const done = job?.shipments && received(job) === job.quote.qty;
-  const close = () => {
-    show(null);
-    notify("");
+function demoRequest() {
+  const design = initialData().designs[0];
+  return {
+    id: "DEMO50",
+    design,
+    stage: "Requested",
+    created: day(),
+    request: {
+      qty: 50,
+      embroidery: "Heavy",
+      color: design.color,
+      sizes: "Mixed S–XL",
+      pin: "208001",
+      due: day(21),
+      notes: sampleRequest,
+    },
   };
-  function navigate() {
-    close();
+}
+
+export function GuidedDemo({ startAtQuote }) {
+  const [job, update] = useState(demoRequest);
+  const [step, go] = useState(startAtQuote ? 2 : 1);
+  const [error, fail] = useState("");
+  const [recording, record] = useState(false);
+  const [notes, write] = useState(sampleRequest);
+  function move(n) {
+    fail("");
+    record(false);
+    go(n);
     window.scrollTo(0, 0);
   }
-  function save(update, after) {
+  function restart() {
+    update(demoRequest());
+    write(sampleRequest);
+    move(1);
+  }
+  function sendRequest() {
+    const order = demoRequest();
+    order.request.notes = notes.trim();
+    update(order);
+    move(2);
+  }
+  function reply(payload) {
     try {
-      setData(update(data));
-      after?.();
+      const next = transition(job, "artisan", "message", payload);
+      const quoted = transition(next, "artisan", "quote", {
+        qty: 50,
+        embroidery: "Heavy",
+        costs: job.design.costs,
+        fee: 700,
+        method: "Courier",
+        dispatch: day(12),
+        arrival: day(16),
+      });
+      update(quoted);
+      move(3);
     } catch (e) {
-      notify(e.message);
+      fail(e.message);
     }
   }
-  function act(action, payload) {
-    save(
-      (current) => ({
-        ...current,
-        jobs: [transition(job, artisan ? "artisan" : "buyer", action, payload)],
-      }),
-      navigate,
-    );
+  function track() {
+    try {
+      let order = transition(job, "buyer", "accept", "12 Sample Lane, 208001");
+      order = transition(order, "buyer", "pay", null);
+      order = transition(order, "artisan", "confirm", null);
+      for (const qty of [30, 20])
+        order = transition(order, "artisan", "ship", {
+          qty,
+          carrier: "Demo Express",
+          ref: "AD-" + qty,
+          eta: day(16),
+        });
+      update(order);
+      move(4);
+    } catch (e) {
+      fail(e.message);
+    }
   }
-  function restart() {
-    setData(initialData());
-    navigate();
+  function finish() {
+    let order = job;
+    for (const batch of order.shipments)
+      order = transition(order, "buyer", "receive", batch.ref);
+    update(order);
+    move(5);
   }
   return (
-    <LanguageProvider enabled={artisan}>
-      <AppContext.Provider
-        value={{
-          data,
-          modal,
-          show,
-          close,
-          artisan,
-          navigate,
-          notify,
-          save,
-          act,
+    <LanguageProvider enabled={step === 2}>
+      <Tour
+        key={step}
+        {...{
+          step,
+          job,
           error,
-          guided: true,
+          sendRequest,
+          reply,
+          track,
+          finish,
+          restart,
+          notes,
+          write,
+          record,
+          recording,
+          move,
         }}
-      >
-        <GuidedContent
-          {...{ artisan, step, title, instruction, done, restart, error, job }}
-        />
-      </AppContext.Provider>
+      />
     </LanguageProvider>
   );
 }
-function GuidedContent({
-  artisan,
+function Tour({
   step,
-  title,
-  instruction,
-  done,
-  restart,
-  error,
   job,
+  error,
+  sendRequest,
+  reply,
+  track,
+  finish,
+  restart,
+  notes,
+  write,
+  record,
+  recording,
+  move,
 }) {
-  const { t, hi } = useLanguage();
+  const { hi } = useLanguage();
+  const artisan = step === 2;
+  const role = artisan
+    ? hi
+      ? "कारीगर · नाज़ स्टूडियो"
+      : "Artisan · Naaz Studio"
+    : "Buyer · Tara Boutique";
+  const title = [
+    null,
+    "Ask the artisan",
+    hi ? "सुनें और जवाब दें" : "Listen and reply",
+    "Read the English reply",
+    "Track your order",
+    "Order delivered",
+  ][step];
+  const details = [
+    null,
+    "Send the sample request or edit the message. You’ll switch to the artisan automatically.",
+    hi
+      ? "अनुरोध सुनें। अपना जवाब बोलें या उदाहरण आज़माएँ। जवाब भेजते ही खरीदार का पेज खुलेगा।"
+      : "Speak in Hindi or use the sample. The buyer will see your reply in English.",
+    "You’re back as the buyer. Here’s the artisan’s reply and quote.",
+    "Payment and dispatch are simulated. Both parcels are ready for you to confirm.",
+    "Both parcels have arrived. You’ve completed the buyer and artisan demo.",
+  ][step];
   return (
     <>
       <header>
-        <div className="wrap top portalTop">
+        <div className="wrap top tourTop">
           <Brand />
-          {artisan && <SwitchLanguage />}
-          <a className="how" href="#home">
-            <X size={17} />
-            {t("Exit demo")}
-          </a>
+          <div>
+            {artisan && <SwitchLanguage />}
+            <a className="how" href="#home">
+              <X size={16} />
+              {hi ? "डेमो बंद करें" : "Exit demo"}
+            </a>
+          </div>
         </div>
       </header>
-      <main className="wrap tour">
-        <section className="prompt" aria-live="polite">
-          <div className="stepLine">
-            <span>
-              {artisan ? <Store size={17} /> : <ShoppingBag size={17} />}
-              {t(
-                artisan
-                  ? "Artisan · Naaz Studio"
-                  : "Bulk buyer · Tara Boutique",
-              )}
-            </span>
-            <span>{hi ? `चरण ${step} / 7` : `Step ${step} of 7`}</span>
-          </div>
-          <progress value={step} max="7" aria-label={t("Demo progress")} />
-          <h2>{t(title)}</h2>
-          <p>
-            {hi && step === 6
-              ? `${job.quote.qty - shipped(job)} पीस बचे हैं। हर बार दिए गए पीस अलग से दर्ज करें।`
-              : t(instruction)}
-          </p>
-          {done && (
-            <div className="tools">
-              <button className="primary" onClick={restart}>
-                <RotateCcw size={16} />
-                Replay demo
-              </button>
-              <a href="#home" className="how">
-                Explore workspaces <ArrowRight size={16} />
-              </a>
+      <main className="walk">
+        <div className="walkIntro">
+          <span className="eyebrow">
+            {hi ? "डेमो · एक ही डिवाइस" : "Guided demo · One device"}
+          </span>
+          <button className="link" onClick={restart}>
+            <RotateCcw size={15} />
+            {hi ? "फिर शुरू करें" : "Restart"}
+          </button>
+        </div>
+        <ol className="walkSteps" aria-label="Demo progress">
+          {(hi
+            ? ["खरीदार का अनुरोध", "कारीगर का जवाब", "खरीदार को मिला"]
+            : ["Buyer requests", "Artisan replies", "Buyer reviews"]
+          ).map((label, index) => (
+            <li
+              key={index}
+              aria-current={step === index + 1 ? "step" : undefined}
+              className={index + 1 < step ? "done" : ""}
+            >
+              <span>{index + 1 < step ? <Check size={15} /> : index + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <div className="walkCard">
+          <div className="walkPhoto">
+            <img
+              src={job.design.img}
+              alt={hi ? "नूर क्रीम कुर्ती" : "Noor Ivory Kurti"}
+            />
+            <div>
+              <b>{hi ? "नूर क्रीम कुर्ती" : "Noor Ivory Kurti"}</b>
+              <span>
+                {hi ? "50 पीस · भारी कढ़ाई" : "50 pieces · Heavy embroidery"}
+              </span>
+              <span>{hi ? "लखनऊ से कानपुर" : "Lucknow to Kanpur"}</span>
             </div>
-          )}
-        </section>
-        {error && <p role="status">{t(error)}</p>}
-        {job ? (
-          <Job key={job.stage + String(artisan)} job={job} />
-        ) : (
-          <Catalogue saved={false} />
-        )}
+          </div>
+          <div className="walkBody">
+            <span className="roleTag">
+              {artisan ? <Store size={17} /> : <ShoppingBag size={17} />}
+              {role}
+            </span>
+            <h1
+              tabIndex={-1}
+              ref={(el) => {
+                if (el && document.activeElement === document.body)
+                  el.focus({ preventScroll: true });
+              }}
+            >
+              {title}
+            </h1>
+            <p>{details}</p>
+            {step === 1 && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendRequest();
+                }}
+              >
+                <label>
+                  Message in English
+                  <textarea
+                    required
+                    maxLength={200}
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => write(e.target.value)}
+                  />
+                </label>
+                <small className="translateHint">
+                  <Languages size={16} />
+                  The artisan can listen in Hindi. No sign-in needed.
+                </small>
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={!notes.trim()}
+                >
+                  Send request to artisan <ArrowRight size={18} />
+                </button>
+              </form>
+            )}
+            {step === 2 && (
+              <>
+                <BuyerRequest job={job} demo disabled={recording} />
+                <div className="walkBill">
+                  <span>
+                    {hi ? "पहले से तैयार भाव" : "Preset quote"}
+                    <small>
+                      {hi ? "डिलीवरी ₹700 शामिल" : "Includes ₹700 delivery"}
+                    </small>
+                  </span>
+                  <strong>₹36,700</strong>
+                </div>
+                <Composer artisan demo onSend={reply} setRecording={record} />
+                <button className="backEdit" onClick={() => move(1)}>
+                  <ArrowLeft size={14} />
+                  {hi ? "अनुरोध बदलें" : "Edit buyer request"}
+                </button>
+              </>
+            )}
+            {step === 3 && (
+              <>
+                <div className="translatedReply">
+                  <div className="voiceCaption">
+                    <Languages size={16} />
+                    Translated from Hindi
+                  </div>
+                  <p>{job.messages[0].en}</p>
+                  <details>
+                    <summary>Original Hindi reply</summary>
+                    <p lang="hi">{job.messages[0].hi}</p>
+                  </details>
+                </div>
+                <div className="walkBill">
+                  <span>
+                    Workshop quote<small>50 pieces + ₹700 delivery</small>
+                  </span>
+                  <strong>{money(job.quote.total)}</strong>
+                </div>
+                <button className="primary" onClick={track}>
+                  Accept & simulate delivery <Truck size={18} />
+                </button>
+                <small className="hint">
+                  Optional demo step. No money or goods change hands.
+                </small>
+              </>
+            )}
+            {step >= 4 && (
+              <>
+                <div className="walkBill">
+                  <span>
+                    {step === 5 ? "Delivered" : "Dispatched"}
+                    <small>Demo Express · Two parcels</small>
+                  </span>
+                  <strong>
+                    {step === 5 ? received(job) : shipped(job)} / 50
+                  </strong>
+                </div>
+                {job.shipments.map((s) => (
+                  <div className="parcel" key={s.ref}>
+                    <PackageCheck size={20} />
+                    {s.qty} pieces · {s.ref}
+                    <span>{s.delivered ? "Received" : "Dispatched"}</span>
+                  </div>
+                ))}
+                {step === 4 ? (
+                  <button className="primary" onClick={finish}>
+                    Confirm both deliveries <Check size={17} />
+                  </button>
+                ) : (
+                  <a className="primary" href="#home">
+                    Explore both workspaces <ArrowRight size={17} />
+                  </a>
+                )}
+              </>
+            )}
+            {error && <small role="alert">{error}</small>}
+          </div>
+        </div>
       </main>
-      <footer className="wrap">
-        <span>{t("Guided demo · Sample data only")}</span>
-        <button onClick={restart}>
-          <RotateCcw size={16} />
-          {t("Restart demo")}
-        </button>
-      </footer>
     </>
   );
 }

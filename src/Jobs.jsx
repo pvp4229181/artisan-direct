@@ -1,3 +1,4 @@
+import { Conversation } from "./Conversation";
 import { useLanguage, Listen } from "./Language";
 import { displayDesign } from "./products";
 import React, { useState } from "react";
@@ -457,9 +458,15 @@ export function Job({ job }) {
               </small>
             </div>
           </div>
+          <Conversation key={job.id} job={job} />
           {stage === "Requested" &&
             (artisan ? (
-              <Quote job={job} />
+              <details className="priceQuote" open>
+                <summary>
+                  {hi ? "भाव तैयार करें" : "Prepare a price quote"}
+                </summary>
+                <Quote job={job} />
+              </details>
             ) : (
               <>
                 <h2>Request sent</h2>

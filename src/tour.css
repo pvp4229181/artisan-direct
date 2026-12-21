@@ -1,0 +1,366 @@
+.tourTop,
+.tourTop > div,
+.walkIntro,
+.walkSteps,
+.walkSteps li,
+.roleTag,
+.walkBill,
+.parcel,
+.walkBody > .primary,
+.walkBody form > .primary {
+  display: flex;
+  align-items: center;
+}
+.tourTop {
+  padding-block: 0;
+}
+.tourTop > div {
+  gap: 18px;
+}
+.walk {
+  width: min(94%, 995px);
+  margin: 32px auto 60px;
+}
+.walkIntro,
+.walkBill {
+  justify-content: space-between;
+}
+.walkIntro {
+  margin-bottom: 15px;
+}
+.eyebrow {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.walkSteps {
+  list-style: none;
+  gap: 0;
+  margin: 0 0 22px;
+  padding: 0;
+}
+.walkSteps li {
+  font-weight: 600;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.walkSteps li:not(:last-child) {
+  flex: 1;
+}
+.walkSteps li:not(:last-child)::after {
+  content: "";
+  height: 1px;
+  background: #dfd5ce;
+  flex: 1;
+  margin: 0 18px;
+}
+.walkSteps span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eee9e5;
+}
+.walkSteps [aria-current] {
+  color: var(--wine);
+}
+.walkSteps [aria-current] span {
+  background: var(--wine);
+  color: white;
+}
+.walkSteps .done {
+  color: #38604a;
+}
+.walkSteps .done span {
+  background: #e2eee3;
+}
+.walkCard {
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  border-radius: 22px;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 38px #62293708;
+}
+.walkPhoto {
+  position: relative;
+  min-height: 400px;
+  background: #f4eae5;
+}
+.walkPhoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.walkPhoto > div {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, #291414cf 52%, #281818eb);
+  color: white;
+  padding: 90px 28px 26px;
+  display: grid;
+  gap: 3px;
+}
+.walkPhoto b {
+  font: 500 31px/1.25 var(--serif);
+}
+.walkPhoto span {
+  font-size: 14px;
+}
+.walkPhoto span:last-child {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.walkBody {
+  padding: clamp(24px, 3vw, 44px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.walkBody h1 {
+  font-size: clamp(32px, 3.7vw, 46px);
+  margin-top: 12px;
+  outline: none;
+}
+.walkBody > p {
+  margin: 9px 0 19px;
+}
+.roleTag {
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--wine);
+}
+.walkBody > form > label {
+  font-weight: 600;
+  font-size: 15px;
+}
+.walkBody textarea {
+  margin-top: 8px;
+  resize: vertical;
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 12px;
+}
+.walkBody .composer textarea {
+  margin: 0;
+}
+.walkBody > .primary,
+.walkBody form > .primary {
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+}
+.walkBody .hint {
+  text-align: center;
+  margin-top: 10px;
+}
+.walkBill {
+  margin: 17px 0;
+  gap: 12px;
+  font-weight: 600;
+}
+.walkBill strong {
+  font-size: 23px;
+  color: var(--wine);
+}
+.walkBill small {
+  display: block;
+  font-size: 13px;
+}
+.walkBody .backEdit {
+  font-size: 13px;
+  margin-top: 15px;
+  align-self: flex-start;
+  color: var(--muted);
+}
+.parcel {
+  gap: 9px;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+  font-size: 14px;
+}
+.parcel span {
+  margin-left: auto;
+  color: #355b47;
+}
+.walkBody .parcel + .primary {
+  margin-top: 20px;
+}
+@media (max-width: 760px) {
+  .walk {
+    width: 92%;
+    margin-top: 20px;
+  }
+  .walkSteps li {
+    font-size: 12px;
+    gap: 6px;
+    flex: 1;
+    flex-direction: column;
+    text-align: center;
+  }
+  .walkSteps li:not(:last-child)::after {
+    display: none;
+  }
+  .walkSteps {
+    margin: 0 0 14px;
+  }
+  .walkCard {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 16px;
+  }
+  .walkPhoto {
+    display: flex;
+    padding: 12px 18px;
+    align-items: center;
+    gap: 13px;
+    min-height: 0;
+  }
+  .walkPhoto img {
+    position: static;
+    width: 64px;
+    height: 74px;
+    border-radius: 9px;
+    object-position: 50% 30%;
+  }
+  .walkPhoto > div {
+    background: none;
+    position: static;
+    padding: 0;
+    color: var(--ink);
+    gap: 1px;
+  }
+  .walkPhoto b {
+    font-size: 21px;
+  }
+  .walkPhoto span,
+  .walkPhoto span:last-child {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .walkBody {
+    padding: 20px;
+  }
+  .walkBody > p {
+    font-size: 14px;
+    margin: 6px 0 13px;
+  }
+  .walkBody h1 {
+    margin-top: 7px;
+    font-size: 30px;
+  }
+  .walkBody .requestVoice p {
+    font-size: 15px;
+  }
+  .walkBill {
+    margin: 12px 0;
+  }
+  .tourTop {
+    min-height: 64px;
+    gap: 6px;
+  }
+  .tourTop > div {
+    gap: 9px;
+  }
+  .tourTop .language svg,
+  .tourTop .brand svg {
+    display: none;
+  }
+  .tourTop .brand {
+    font-size: 19px;
+  }
+  .tourTop .how {
+    font-size: 12px;
+  }
+  .tourTop .language {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .eyebrow {
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .tourTop > div {
+    gap: 4px;
+  }
+  .tourTop .brand {
+    font-size: 16px;
+  }
+  .walkBody {
+    padding: 16px;
+  }
+  .tourTop .how svg {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-height: 1000px) {
+  .walk {
+    margin: 18px auto 30px;
+  }
+  .walkIntro {
+    margin-bottom: 9px;
+  }
+  .walkSteps {
+    margin-bottom: 15px;
+  }
+  .walkBody {
+    padding: 24px 32px;
+  }
+  .walkBody > p {
+    margin: 5px 0 12px;
+  }
+  .walkBill {
+    margin: 11px 0;
+  }
+  .walkBody .requestVoice {
+    padding: 12px 16px;
+  }
+  .walkBody .requestVoice p {
+    margin: 4px 0 7px;
+  }
+}
+@media (max-width: 760px) {
+  .walk {
+    margin-top: 10px;
+  }
+  .walkIntro {
+    margin-bottom: 8px;
+  }
+  .walkPhoto {
+    padding-block: 8px;
+  }
+  .walkPhoto img {
+    height: 59px;
+    width: 51px;
+  }
+  .walkBody {
+    padding: 16px;
+  }
+  .walkBody .requestVoice p {
+    margin: 3px 0 6px;
+  }
+  .walk .roleTag {
+    font-size: 13px;
+  }
+  .walkBody .composerTools {
+    gap: 6px;
+  }
+}
+.walkBody .translationPreview,
+.walkBody .composer .translateHint {
+  display: none;
+}
+.walkBody .requestVoice .voiceCaption {
+  display: none;
+}

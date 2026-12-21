@@ -1,3 +1,5 @@
+import { useLanguage, Listen } from "./Language";
+import { displayDesign } from "./products";
 import React, { useState } from "react";
 import {
   Heart,
@@ -22,21 +24,35 @@ const price = (d) =>
   );
 
 export function Catalogue({ saved }) {
+  const { t, hi } = useLanguage();
   const { data, artisan, show, modal, navigate, save, guided } = useApp();
   const [search, query] = useState("");
   const [fabric, setFabric] = useState("All fabrics");
   const [sort, order] = useState("Featured");
   const [filter, toggle] = useState(false);
   const [selected, pick] = useState(null);
-  const designs = data.designs.filter(
-    (d) =>
-      (!saved || data.saved.includes(d.id)) &&
-      (fabric === "All fabrics" || fabric === d.fabric) &&
-      [d.name, d.color, d.motif, d.fabric, d.description, d.studio]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
-  );
+  const designs = data.designs
+    .map((item) => displayDesign(item, hi))
+    .filter(
+      (d) =>
+        (!saved || data.saved.includes(d.id)) &&
+        (fabric === "All fabrics" || fabric === d.fabric) &&
+        [
+          d.name,
+          d.color,
+          d.motif,
+          d.fabric,
+          d.description,
+          d.studio,
+          t(d.name),
+          t(d.color),
+          t(d.fabric),
+          t(d.motif),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()),
+    );
   if (sort !== "Featured")
     designs.sort(
       (a, b) => (price(a) - price(b)) * (sort === "Lowest price" ? 1 : -1),
@@ -61,7 +77,8 @@ export function Catalogue({ saved }) {
       {!artisan && !saved && !guided && (
         <section className="hero">
           <h1>
-            Lucknow <em>Chikankari</em>
+            {t("Lucknow")}
+            <em>{t("Chikankari")}</em>
           </h1>
           <p>
             Order hand-embroidered kurtis in bulk, directly from the artisans
@@ -77,7 +94,7 @@ export function Catalogue({ saved }) {
           {saved
             ? "Saved designs"
             : artisan
-              ? "My designs"
+              ? t("My designs")
               : "Design catalogue"}{" "}
           <small>{designs.length}</small>
         </h2>
@@ -85,10 +102,10 @@ export function Catalogue({ saved }) {
           <div className="search">
             <Search size={18} />
             <input
-              aria-label="Search designs"
+              aria-label={t("Search designs")}
               type="search"
               value={search}
-              placeholder="Search designs"
+              placeholder={t("Search designs")}
               onChange={(e) => query(e.target.value)}
             />
           </div>
@@ -101,16 +118,19 @@ export function Catalogue({ saved }) {
             onClick={() => toggle(!filter)}
           >
             <SlidersHorizontal size={17} />
-            Filters{fabric !== "All fabrics" ? " (1)" : ""}
+            {t("Filters")}
+            {fabric !== "All fabrics" ? " (1)" : ""}
           </button>
           <label className="sort">
             <select
-              aria-label="Sort designs"
+              aria-label={t("Sort designs")}
               value={sort}
               onChange={(e) => order(e.target.value)}
             >
               {["Featured", "Lowest price", "Highest price"].map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {t(s)}
+                </option>
               ))}
             </select>
             <ChevronDown size={16} />
@@ -118,7 +138,7 @@ export function Catalogue({ saved }) {
           {artisan && (
             <button className="primary" onClick={() => show("new")}>
               <Plus size={18} />
-              List design
+              {t("List design")}
             </button>
           )}
         </div>
@@ -133,7 +153,7 @@ export function Catalogue({ saved }) {
                 className={fabric === f ? "primary" : "outline"}
               >
                 {fabric === f && <Check size={16} />}
-                {f}
+                {t(f)}
               </button>
             ),
           )}
@@ -145,35 +165,39 @@ export function Catalogue({ saved }) {
             <button
               className="product"
               onClick={() => {
-                pick(d);
+                pick(data.designs.find((item) => item.id === d.id));
                 show("product");
               }}
             >
               <div className="photo">
                 <img
                   src={d.img}
-                  alt={d.color + " embroidered " + d.fabric + " kurti"}
+                  alt={
+                    hi
+                      ? t(d.name)
+                      : d.color + " embroidered " + d.fabric + " kurti"
+                  }
                 />
               </div>
               <div className="titleRow">
-                <h3>{d.name}</h3>
+                <h3>{t(d.name)}</h3>
                 <ArrowUpRight size={20} />
               </div>
               <div className="muted">
-                {d.studio || d.fabric} · {d.motif}
+                {d.studio || t(d.fabric)} · {t(d.motif)}
               </div>
               <div className="price">
-                <strong>{money(price(d))}</strong> / piece{" "}
-                <span>Min. {d.min} pcs</span>
+                <strong>{money(price(d))}</strong> {hi ? "/ पीस" : "/ piece"}{" "}
+                <span>{hi ? `कम से कम ${d.min} पीस` : `Min. ${d.min} pcs`}</span>
               </div>
             </button>
             {artisan ? (
               <button
                 className="round"
-                aria-label={"Delete " + d.name}
-                title="Delete design"
+                aria-label={hi ? t(d.name) + " हटाएँ" : "Delete " + d.name}
+                title={t("Delete design")}
                 onClick={() => {
-                  pick(d);
+                  pick(data.designs.find((item) => item.id === d.id));
                   show("delete");
                 }}
               >
@@ -201,11 +225,11 @@ export function Catalogue({ saved }) {
         (!data.designs.length && !saved ? (
           <section className="empty">
             <h2>
-              {artisan ? "List your first design" : "No designs available"}
+              {artisan ? t("List your first design") : "No designs available"}
             </h2>
             <p>
               {artisan
-                ? "Use List design to add a kurti to your catalogue."
+                ? t("Use List design to add a kurti to your catalogue.")
                 : "The workshop has no active listings."}
             </p>
             {!artisan && (
@@ -223,7 +247,7 @@ export function Catalogue({ saved }) {
           />
         ) : (
           <Empty
-            title="No matching designs"
+            title={t("No matching designs")}
             text="Try another fabric or search term."
             action={() => {
               query("");
@@ -232,16 +256,19 @@ export function Catalogue({ saved }) {
             button="Clear filters"
           />
         ))}
-      {modal === "product" && selected && <Request design={selected} />}
+      {modal === "product" && selected && (
+        <Request design={displayDesign(selected, hi)} />
+      )}
       {artisan && modal === "new" && <NewDesign />}
       {artisan && modal === "delete" && selected && (
-        <DeleteDialog design={selected} />
+        <DeleteDialog design={displayDesign(selected, hi)} />
       )}
     </>
   );
 }
 
 function DeleteDialog({ design }) {
+  const { t, hi } = useLanguage();
   const { save, close, notify } = useApp();
   function remove() {
     save(
@@ -254,24 +281,31 @@ function DeleteDialog({ design }) {
     );
   }
   return (
-    <Dialog title="Delete design">
+    <Dialog title={t("Delete design")}>
       <div className="padding">
-        <h2>Delete this design?</h2>
+        <h2>{t("Delete this design?")}</h2>
+        <Listen
+          text={
+            t(design.name) +
+            " हटाना चाहते हैं? डिज़ाइन हटाएँ दबाने पर यह सूची से हट जाएगा।"
+          }
+        />
         <div className="item">
           <img className="thumbnail" src={design.img} alt="" />
-          <strong style={{ overflowWrap: "anywhere" }}>{design.name}</strong>
+          <strong style={{ overflowWrap: "anywhere" }}>{t(design.name)}</strong>
         </div>
         <p>
-          This removes the listing from the catalogue and saved designs.
-          Existing quotes and orders keep their details and photo.
+          {t(
+            "This removes the listing from the catalogue and saved designs. Existing quotes and orders keep their details and photo.",
+          )}
         </p>
         <div className="tools">
           <button className="outline" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button className="primary" onClick={remove}>
             <Trash2 size={17} />
-            Delete design
+            {t("Delete design")}
           </button>
         </div>
       </div>
@@ -280,18 +314,22 @@ function DeleteDialog({ design }) {
 }
 
 function Request({ design }) {
+  const { t, hi } = useLanguage();
   const { artisan, save, navigate, notify, close } = useApp();
   function submit(e) {
     e.preventDefault();
     const request = Object.fromEntries(new FormData(e.target));
     request.qty = Number(request.qty);
     const id = crypto.randomUUID();
-    const job = { id, design, request, stage: "Requested", created: day() };
+    const job = { id, request, stage: "Requested", created: day() };
     save(
       (current) => {
-        if (!current.designs.some((d) => d.id === design.id))
-          throw Error("This listing is no longer available.");
-        return { ...current, jobs: [job, ...current.jobs] };
+        const original = current.designs.find((d) => d.id === design.id);
+        if (!original) throw Error("This listing is no longer available.");
+        return {
+          ...current,
+          jobs: [{ ...job, design: original }, ...current.jobs],
+        };
       },
       () => {
         navigate("quotes", id);
@@ -303,26 +341,36 @@ function Request({ design }) {
   return (
     <Dialog title={design.name} wide>
       <div className="split">
-        <img className="feature" src={design.img} alt={design.name} />
+        <img className="feature" src={design.img} alt={t(design.name)} />
         <div className="padding">
           <div className="location">
             <MapPin size={15} />
-            {design.studio || "Naaz Studio · Lucknow"}
+            {design.studio || t("Naaz Studio · Lucknow")}
           </div>
-          <h2>{design.name}</h2>
+          <h2>{t(design.name)}</h2>
+          <Listen
+            text={`${t(design.name)}। ${money(price(design))} प्रति पीस। कम से कम ${design.min} पीस।`}
+          />
           {design.description && <p>{design.description}</p>}
           <p>
-            {design.fabric} · {design.motif} · Minimum {design.min} pieces
+            {t(design.fabric)} · {t(design.motif)} ·{" "}
+            {hi ? `कम से कम ${design.min} पीस` : `Minimum ${design.min} pieces`}
           </p>
           <p>
-            <b>{money(price(design))} per piece</b>{" "}
-            {design.price
-              ? "before delivery."
-              : "for 50 with basic embroidery, before delivery."}
+            <b>
+              {money(price(design))} {hi ? "प्रति पीस" : "per piece"}
+            </b>{" "}
+            {hi
+              ? design.price
+                ? "डिलीवरी खर्च अलग है।"
+                : "50 पीस पर हल्की कढ़ाई के साथ, डिलीवरी खर्च अलग है।"
+              : design.price
+                ? "before delivery."
+                : "for 50 with basic embroidery, before delivery."}
           </p>
           {artisan ? (
             <button className="outline" onClick={close}>
-              Back to designs
+              {t("Back to designs")}
             </button>
           ) : (
             <form onSubmit={submit}>

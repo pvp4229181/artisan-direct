@@ -1,3 +1,4 @@
+import { useLanguage, SwitchLanguage, Listen } from "./Language";
 import React, { useEffect, useState } from "react";
 import { Brand } from "./Portals";
 import { Field, Submit } from "./ui";
@@ -10,12 +11,10 @@ export async function api(command) {
     headers: { "Content-Type": "application/json", "X-Artisan-Direct": "1" },
     body: JSON.stringify(command),
   });
-  const result = await response
-    .json()
-    .catch(() => ({
-      error:
-        "Account services are unavailable here. Open the hosted site or try the demo.",
-    }));
+  const result = await response.json().catch(() => ({
+    error:
+      "Account services are unavailable here. Open the hosted site or try the demo.",
+  }));
   if (result.error || !response.ok)
     throw Object.assign(new Error(result.error || "Try again in a moment."), {
       status: response.status,
@@ -24,9 +23,13 @@ export async function api(command) {
 }
 
 export function Account({ role, mode, children }) {
+  const { t, hi, auto, speak } = useLanguage();
   const [session, login] = useState(null);
   const [pending, wait] = useState(true);
   const [error, fail] = useState("");
+  useEffect(() => {
+    if (auto && hi && error) speak(t(error));
+  }, [error]);
   const signup = mode === "signup";
   const artisan = role === "artisan";
   useEffect(() => {
@@ -73,23 +76,32 @@ export function Account({ role, mode, children }) {
       <header>
         <div className="wrap top portalTop">
           <Brand />
+          {artisan && <SwitchLanguage />}
           <a href="#demo" className="how">
             <Play size={16} />
-            Guided demo
+            {t("Guided demo")}
           </a>
         </div>
       </header>
       <main className="wrap">
         <a href="#home" className="back">
-          <ChevronLeft size={18} /> Choose another role
+          <ChevronLeft size={18} />
+          {t("Choose another role")}
         </a>
         <div className="authLayout">
           <img src={role + ".webp"} alt="" />
           <section>
-            <h1>{artisan ? "Artisan" : "Bulk buyer"}</h1>
+            <Listen
+              text={
+                signup
+                  ? "कार्यशाला का नाम, यूज़रनेम और पासवर्ड भरकर खाता बनाएँ। या बिना खाते के आज़माएँ।"
+                  : "यूज़रनेम और पासवर्ड भरें और लॉग इन करें। पहली बार आए हैं तो खाता बनाएँ।"
+              }
+            />
+            <h1>{t(artisan ? "Artisan" : "Bulk buyer")}</h1>
             <p>
               {artisan
-                ? "Publish your designs and respond to bulk requests."
+                ? t("Publish your designs and respond to bulk requests.")
                 : "Find designs and order directly from workshops."}
             </p>
             <div className="authTabs">
@@ -101,7 +113,7 @@ export function Account({ role, mode, children }) {
                   }
                   href={"#" + role + "/" + key}
                 >
-                  {key === "signup" ? "Sign up" : "Log in"}
+                  {t(key === "signup" ? "Sign up" : "Log in")}
                 </a>
               ))}
             </div>
@@ -120,8 +132,10 @@ export function Account({ role, mode, children }) {
                 label="Username"
                 autoComplete="username"
                 autoCapitalize="none"
-                pattern={"[a-zA-Z0-9_.\\-]{3,32}"}
-                title="Use 3–32 letters, numbers, dots, underscores or hyphens."
+                pattern={"[a-zA-Z0-9_.\u0900-\u0963\u0966-\u096f\\-]{3,32}"}
+                title={t(
+                  "Use 3–32 letters, numbers, dots, underscores or hyphens.",
+                )}
               />
               <Field
                 name="password"
@@ -133,28 +147,31 @@ export function Account({ role, mode, children }) {
               />
               {signup && (
                 <small>
-                  Use at least 8 characters. Your business name appears on
-                  listings or quote requests.
+                  {t(
+                    "Use at least 8 characters. Your business name appears on listings or quote requests.",
+                  )}
                 </small>
               )}
               {error && (
                 <small className="warning" role="alert">
-                  {error}
+                  {t(error)}
                 </small>
               )}
               <Submit disabled={pending}>
-                {pending
-                  ? "Please wait…"
-                  : signup
-                    ? "Create account"
-                    : "Log in"}
+                {t(
+                  pending
+                    ? "Please wait…"
+                    : signup
+                      ? "Create account"
+                      : "Log in",
+                )}
               </Submit>
             </form>
             <a
               href={artisan ? "#sandbox-artisan" : "#sandbox-buyer"}
               className="how guest"
             >
-              Try as a guest
+              {t("Try as a guest")}
             </a>
           </section>
         </div>

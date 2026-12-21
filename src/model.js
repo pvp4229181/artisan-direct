@@ -9,8 +9,8 @@ export function day(offset = 0) {
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 }
-export const dateText = (date) =>
-  new Date(date + "T12:00:00").toLocaleDateString("en-IN", {
+export const dateText = (date, hi = false) =>
+  new Date(date + "T12:00:00").toLocaleDateString(hi ? "hi-IN" : "en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",

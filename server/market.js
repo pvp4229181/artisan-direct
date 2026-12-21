@@ -20,6 +20,8 @@ const requestSchema = z.object({
 export const listingSchema = z.object({
   name: label(65),
   description: label(600),
+  nameEn: label(160).optional(),
+  descriptionEn: label(1200).optional(),
   price: amount.min(1),
   color: label(40),
   fabric: label(40),

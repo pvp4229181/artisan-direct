@@ -1,3 +1,9 @@
+import {
+  useLanguage,
+  SwitchLanguage,
+  Listen,
+  LanguageProvider,
+} from "./Language";
 import React, { useState, useEffect, useRef } from "react";
 import { Account, api } from "./Account";
 import { createRoot } from "react-dom/client";
@@ -48,6 +54,7 @@ function serialize(data) {
   return JSON.stringify({ ...data, jobs });
 }
 function Workspace({ role, jobId, session, logout }) {
+  const { t, hi, speak, auto } = useLanguage();
   const account = session?.user;
   const [data, setData] = useState(() => session?.data || read());
   const writing = useRef(false);
@@ -91,6 +98,7 @@ function Workspace({ role, jobId, session, logout }) {
   }, []);
   useEffect(() => {
     if (message || error) {
+      if (hi && auto) speak(t(error || message));
       const timer = setTimeout(() => {
         notify("");
         fail("");
@@ -205,7 +213,7 @@ function Workspace({ role, jobId, session, logout }) {
                   if (account) refresh();
                 }}
               >
-                {text}
+                {t(text)}
                 {key === "quotes" && pending > 0 && (
                   <b className="badge">{pending}</b>
                 )}
@@ -213,6 +221,7 @@ function Workspace({ role, jobId, session, logout }) {
             ))}
           </nav>
           <div className="controls">
+            {artisan && <SwitchLanguage />}
             {!artisan && (
               <button
                 className={"icon " + (page === "saved" ? "selected" : "")}
@@ -224,18 +233,30 @@ function Workspace({ role, jobId, session, logout }) {
             )}
             <button className="identity" onClick={() => show("workspaces")}>
               {artisan ? <Store size={17} /> : <ShoppingBag size={17} />}
-              {artisan ? "Artisan" : "Bulk buyer"}
+              {t(artisan ? "Artisan" : "Bulk buyer")}
               <ChevronDown size={15} />
             </button>
           </div>
         </div>
       </header>
       <main className="wrap">
+        {!job && !modal && artisan && (
+          <Listen
+            key={page}
+            text={
+              page === "catalogue"
+                ? "अपने डिज़ाइन जोड़ने के लिए डिज़ाइन जोड़ें दबाएँ। खरीदार का संदेश देखने के लिए अनुरोध खोलें। भेजे गए माल की जानकारी ऑर्डर में मिलेगी।"
+                : page === "quotes"
+                  ? "भाव भेजने के लिए खरीदार का अनुरोध चुनें।"
+                  : "भुगतान और डिलीवरी की जानकारी के लिए ऑर्डर चुनें।"
+            }
+          />
+        )}
         {job ? (
           <>
             <button className="back" onClick={() => navigate(page)}>
               <ChevronLeft size={18} />
-              {tabs[page]}
+              {t(tabs[page])}
             </button>
             <Job job={job} key={job.id + role + job.stage} />
           </>
@@ -252,29 +273,29 @@ function Workspace({ role, jobId, session, logout }) {
         {account ? (
           <>
             <span>
-              {account.name} · {artisan ? "Artisan" : "Bulk buyer"}
+              {account.name} · {t(artisan ? "Artisan" : "Bulk buyer")}
             </span>
             <button onClick={() => save(null, logout, { action: "logout" })}>
-              Log out
+              {t("Log out")}
             </button>
           </>
         ) : (
           <>
-            <span>Guest demo · Data on this browser</span>
+            <span>{t("Guest demo · Data on this browser")}</span>
             <button onClick={() => show("reset")}>
               <RotateCcw size={15} />
-              Reset data
+              {t("Reset data")}
             </button>
           </>
         )}
       </footer>
       {modal === "workspaces" && (
-        <Dialog title="Workspaces">
+        <Dialog title={t("Workspaces")}>
           <div className="padding">
             <h2>
-              {account?.name || (artisan ? "Naaz Studio" : "Tara Boutique")}
+              {account?.name || t(artisan ? "Naaz Studio" : "Tara Boutique")}
             </h2>
-            <p>{artisan ? "Artisan workspace" : "Bulk buyer workspace"}</p>
+            <p>{t(artisan ? "Artisan workspace" : "Bulk buyer workspace")}</p>
             <div className="workspaceLinks">
               {account && (
                 <a
@@ -282,7 +303,9 @@ function Workspace({ role, jobId, session, logout }) {
                   href={artisan ? "#buyer/login" : "#artisan/login"}
                 >
                   {artisan ? <ShoppingBag size={18} /> : <Store size={18} />}
-                  Open {artisan ? "bulk buyer" : "artisan"} workspace
+                  {artisan
+                    ? t("Open bulk buyer workspace")
+                    : "Open artisan workspace"}
                 </a>
               )}
               {account ? (
@@ -290,7 +313,7 @@ function Workspace({ role, jobId, session, logout }) {
                   className="outline"
                   onClick={() => save(null, logout, { action: "logout" })}
                 >
-                  Log out
+                  {t("Log out")}
                 </button>
               ) : (
                 <a
@@ -302,27 +325,30 @@ function Workspace({ role, jobId, session, logout }) {
                   }
                 >
                   {artisan ? <ShoppingBag size={18} /> : <Store size={18} />}
-                  Open {artisan ? "bulk buyer" : "artisan"} workspace
+                  {artisan
+                    ? t("Open bulk buyer workspace")
+                    : "Open artisan workspace"}
                 </a>
               )}
               <a className="primary" href="#demo">
                 <Play size={16} />
-                Start guided demo
+                {t("Start guided demo")}
               </a>
               <a className="how" href="#home">
-                Back to home
+                {t("Back to home")}
               </a>
             </div>
           </div>
         </Dialog>
       )}
       {modal === "reset" && (
-        <Dialog title="Reset demo">
+        <Dialog title={t("Reset demo")}>
           <div className="padding">
-            <h2>Reset this demo?</h2>
+            <h2>{t("Reset this demo?")}</h2>
             <p>
-              This clears your designs, saved items, quotes and orders on this
-              browser.
+              {t(
+                "This clears your designs, saved items, quotes and orders on this browser.",
+              )}
             </p>
             <button
               className="primary"
@@ -333,7 +359,7 @@ function Workspace({ role, jobId, session, logout }) {
                 })
               }
             >
-              Reset everything
+              {t("Reset everything")}
             </button>
           </div>
         </Dialog>
@@ -381,7 +407,7 @@ function Workspace({ role, jobId, session, logout }) {
               Browse designs
             </button>
             <a className="how guideStart" href="#demo">
-              Start guided demo
+              {t("Start guided demo")}
             </a>
           </div>
         </Dialog>
@@ -389,7 +415,7 @@ function Workspace({ role, jobId, session, logout }) {
       {(message || error) && (
         <div className="toast" role="status">
           {!error && <Check size={18} />}
-          {error || message}
+          {t(error || message)}
         </div>
       )}
     </AppContext.Provider>
@@ -408,6 +434,14 @@ function App() {
   const [role, jobId] = route.slice(1).split("/");
   if (role === "demo")
     return <GuidedDemo key={route} startAtQuote={jobId === "quote"} />;
+  const enabled = !["buyer", "sandbox-buyer"].includes(role);
+  return (
+    <LanguageProvider enabled={enabled}>
+      <Route role={role} jobId={jobId} route={route} />
+    </LanguageProvider>
+  );
+}
+function Route({ role, jobId, route }) {
   if (role === "artisan" || role === "buyer")
     return (
       <Account key={route} role={role} mode={jobId}>

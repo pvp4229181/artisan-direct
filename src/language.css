@@ -1,0 +1,184 @@
+.language,
+.listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: var(--wine);
+  border: 1px solid #dfccd0;
+  border-radius: 24px;
+  padding: 7px 13px;
+  min-height: 38px;
+  font:
+    600 14px/1.45 "DM Sans",
+    "Noto Sans Devanagari Variable",
+    sans-serif;
+}
+.language:hover,
+.listen:hover {
+  background: var(--rose);
+}
+.portalTop .language {
+  margin-left: auto;
+}
+.dialogLang {
+  padding: 14px 22px 0;
+}
+.dialogLang ~ .padding {
+  padding-top: 14px;
+}
+.listenBox {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.listenBox small {
+  max-width: 260px;
+}
+.listen {
+  background: #f9eeec;
+  border-color: transparent;
+}
+main > .listenBox + .toolbar {
+  margin-top: 12px;
+}
+.authLayout .listenBox {
+  float: right;
+  margin: 0;
+}
+.translationNotice {
+  color: var(--wine);
+}
+html:lang(hi) {
+  --serif: "Noto Sans Devanagari Variable", sans-serif;
+  font-family: "DM Sans", "Noto Sans Devanagari Variable", sans-serif;
+  line-height: 1.65;
+}
+:lang(hi):is(h1, h2, h3, .brand) {
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+:lang(hi):is(
+  small,
+  .muted,
+  textarea,
+  input,
+  button,
+  label,
+  .identity,
+  .listingFields > p,
+  .voice,
+  .price,
+  .location
+) {
+  font-family: "DM Sans", "Noto Sans Devanagari Variable", sans-serif;
+}
+:lang(hi):is(.brand) {
+  font-size: 24px;
+}
+:lang(hi):is(h3) {
+  font-size: 20px;
+}
+:lang(hi):is(h2) {
+  font-size: 27px;
+}
+:lang(hi):is(.titleRow, .authTabs, .stepLine) {
+  flex-wrap: wrap;
+}
+html:lang(hi) .hero h1 {
+  font-size: clamp(31px, 4.5vw, 58px);
+}
+html:lang(hi) .hero em {
+  font-style: normal;
+}
+html:lang(hi) .authTabs a {
+  padding: 10px;
+}
+html:lang(hi) .panel > .listenBox,
+html:lang(hi) form > .listenBox {
+  margin: 0;
+}
+html:lang(hi) .voice button {
+  white-space: normal;
+}
+html:lang(hi) .product .titleRow {
+  flex-wrap: nowrap;
+}
+html:lang(hi) .status {
+  letter-spacing: 0;
+}
+@media (max-width: 690px) {
+  .language {
+    padding: 6px 10px;
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .portalTop .how {
+    display: none;
+  }
+  html:lang(hi) .brand {
+    font-size: 18px;
+  }
+  html:lang(hi) .product h3 {
+    font-size: 17px;
+  }
+  html:lang(hi) .price {
+    font-size: 13px;
+  }
+  html:lang(hi) .portals h3 {
+    font-size: 21px;
+  }
+  html:lang(hi) .listing .voice button {
+    padding: 8px 10px;
+  }
+  html:lang(hi) .portals .accountActions {
+    gap: 7px;
+  }
+  html:lang(hi) .accountActions a {
+    font-size: 13px;
+  }
+  html:lang(hi) .dialogLang ~ .listing {
+    padding-top: 12px;
+  }
+  .controls .identity svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .controls .language svg,
+  .top:not(.portalTop):has(.language) .brand svg {
+    display: none;
+  }
+  .top:not(.portalTop):has(.language) .brand {
+    font-size: 19px;
+  }
+  html:lang(hi) .top:not(.portalTop):has(.language) .brand {
+    font-size: 16px;
+  }
+  .top:has(.language) .controls {
+    gap: 5px;
+  }
+  html:lang(hi) .titleRow .link {
+    flex-shrink: 1;
+  }
+}
+.autoRead {
+  color: var(--wine);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 36px;
+}
+.authLayout .listenBox {
+  float: none;
+  margin: 0 0 12px;
+}
+html:lang(hi) .listing > .listenBox {
+  margin: 5px 0 14px;
+}
+html:lang(hi) .listing .translationNotice {
+  font-size: 14px;
+}

@@ -1,3 +1,9 @@
+import {
+  useLanguage,
+  SwitchLanguage,
+  Listen,
+  LanguageProvider,
+} from "./Language";
 import React, { useState } from "react";
 import {
   ArrowRight,
@@ -21,75 +27,84 @@ import { Job } from "./Jobs";
 import { Catalogue } from "./Catalogue";
 
 export function Brand() {
+  const { t, hi } = useLanguage();
   return (
     <a href="#home" className="brand">
       <Flower />
-      Artisan Direct
+      {t("Artisan Direct")}
     </a>
   );
 }
 export function Home() {
+  const { t, hi } = useLanguage();
   return (
     <>
       <header>
         <div className="wrap top portalTop">
           <Brand />
+          <SwitchLanguage />
           <a className="how" href="#demo">
             <Play size={15} fill="currentColor" />
-            Guided demo
+            {t("Guided demo")}
           </a>
         </div>
       </header>
       <main className="wrap landing">
+        <Listen text="कारीगर हैं तो कारीगर के नीचे खाता बनाएँ या लॉग इन करें। बिना खाते के डिज़ाइन जोड़ने के लिए नीचे दिए गए लिंक को दबाएँ।" />
         <section className="hero">
           <h1>
-            Lucknow <em>Chikankari</em>
+            {t("Lucknow")} <em>{t("Chikankari")}</em>
           </h1>
           <p>
-            Follow a 50-piece order as both the boutique buyer and the artisan,
-            from the first quote to delivery.
+            {t(
+              "Follow a 50-piece order as both the boutique buyer and the artisan, from the first quote to delivery.",
+            )}
           </p>
           <a className="start" href="#demo">
             <Play size={16} fill="currentColor" />
-            Start guided demo
+            {t("Start guided demo")}
           </a>
         </section>
-        <h2>Choose your workspace</h2>
+        <h2>{t("Choose your workspace")}</h2>
         <div className="portals">
           <article>
             <img alt="" src="buyer.webp" />
             <div>
-              <h3>Bulk buyer</h3>
+              <h3>{t("Bulk buyer")}</h3>
               <p>
-                Browse designs, request custom quotes and track your orders.
+                {t(
+                  "Browse designs, request custom quotes and track your orders.",
+                )}
               </p>
               <div className="accountActions">
                 <a className="primary" href="#buyer/login">
-                  Log in
+                  {t("Log in")}
                 </a>
-                <a href="#buyer/signup">Sign up</a>
+                <a href="#buyer/signup">{t("Sign up")}</a>
               </div>
             </div>
           </article>
           <article>
             <img alt="" src="artisan.webp" />
             <div>
-              <h3>Artisan</h3>
+              <h3>{t("Artisan")}</h3>
               <p>
-                Manage designs, quote in Hindi and dispatch orders in batches.
+                {t(
+                  "Manage designs, quote in Hindi and dispatch orders in batches.",
+                )}
               </p>
               <div className="accountActions">
                 <a className="primary" href="#artisan/login">
-                  Log in
+                  {t("Log in")}
                 </a>
-                <a href="#artisan/signup">Sign up</a>
+                <a href="#artisan/signup">{t("Sign up")}</a>
               </div>
             </div>
           </article>
         </div>
         <p className="caption">
           <a href="#sandbox-artisan/new" className="how">
-            Try listing a design by voice without an account{" "}
+            {t("Try listing a design by voice without an account")}{" "}
             <ArrowRight size={16} />
           </a>
         </p>
@@ -228,27 +243,49 @@ export function GuidedDemo({ startAtQuote }) {
     navigate();
   }
   return (
-    <AppContext.Provider
-      value={{
-        data,
-        modal,
-        show,
-        close,
-        artisan,
-        navigate,
-        notify,
-        save,
-        act,
-        error,
-        guided: true,
-      }}
-    >
+    <LanguageProvider enabled={artisan}>
+      <AppContext.Provider
+        value={{
+          data,
+          modal,
+          show,
+          close,
+          artisan,
+          navigate,
+          notify,
+          save,
+          act,
+          error,
+          guided: true,
+        }}
+      >
+        <GuidedContent
+          {...{ artisan, step, title, instruction, done, restart, error, job }}
+        />
+      </AppContext.Provider>
+    </LanguageProvider>
+  );
+}
+function GuidedContent({
+  artisan,
+  step,
+  title,
+  instruction,
+  done,
+  restart,
+  error,
+  job,
+}) {
+  const { t, hi } = useLanguage();
+  return (
+    <>
       <header>
         <div className="wrap top portalTop">
           <Brand />
+          {artisan && <SwitchLanguage />}
           <a className="how" href="#home">
             <X size={17} />
-            Exit demo
+            {t("Exit demo")}
           </a>
         </div>
       </header>
@@ -257,13 +294,21 @@ export function GuidedDemo({ startAtQuote }) {
           <div className="stepLine">
             <span>
               {artisan ? <Store size={17} /> : <ShoppingBag size={17} />}
-              {artisan ? "Artisan · Naaz Studio" : "Bulk buyer · Tara Boutique"}
+              {t(
+                artisan
+                  ? "Artisan · Naaz Studio"
+                  : "Bulk buyer · Tara Boutique",
+              )}
             </span>
-            <span>Step {step} of 7</span>
+            <span>{hi ? `चरण ${step} / 7` : `Step ${step} of 7`}</span>
           </div>
-          <progress value={step} max="7" aria-label="Demo progress" />
-          <h2>{title}</h2>
-          <p>{instruction}</p>
+          <progress value={step} max="7" aria-label={t("Demo progress")} />
+          <h2>{t(title)}</h2>
+          <p>
+            {hi && step === 6
+              ? `${job.quote.qty - shipped(job)} पीस बचे हैं। हर बार दिए गए पीस अलग से दर्ज करें।`
+              : t(instruction)}
+          </p>
           {done && (
             <div className="tools">
               <button className="primary" onClick={restart}>
@@ -276,7 +321,7 @@ export function GuidedDemo({ startAtQuote }) {
             </div>
           )}
         </section>
-        {error && <p role="status">{error}</p>}
+        {error && <p role="status">{t(error)}</p>}
         {job ? (
           <Job key={job.stage + String(artisan)} job={job} />
         ) : (
@@ -284,12 +329,12 @@ export function GuidedDemo({ startAtQuote }) {
         )}
       </main>
       <footer className="wrap">
-        <span>Guided demo · Sample data only</span>
+        <span>{t("Guided demo · Sample data only")}</span>
         <button onClick={restart}>
           <RotateCcw size={16} />
-          Restart demo
+          {t("Restart demo")}
         </button>
       </footer>
-    </AppContext.Provider>
+    </>
   );
 }

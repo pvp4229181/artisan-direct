@@ -1,3 +1,4 @@
+import { useLanguage, Listen } from "./Language";
 import React, { useState, useEffect, useRef } from "react";
 import { Mic, Square, ChevronDown } from "lucide-react";
 import { Field, Summary, Submit, useApp } from "./ui";
@@ -6,6 +7,7 @@ import { parseSpeech, speechError, transcript } from "./speech";
 
 const listingExample = "सफेद सूती कुर्ती पर फूलों की चिकनकारी, कीमत आठ सौ पचास रुपये";
 function VoiceHelp({ listing }) {
+  const { t, hi } = useLanguage();
   const { account } = useApp();
   const [hint, setHint] = useState("");
   async function copyLink() {
@@ -21,32 +23,36 @@ function VoiceHelp({ listing }) {
       await navigator.clipboard.writeText(url);
       setHint("Paste the link into Chrome to open Artisan Direct.");
     } catch {
-      setHint("Open this demo in Chrome: " + url);
+      setHint((hi ? "क्रोम में खोलें " : "Open this demo in Chrome: ") + url);
     }
   }
   return (
     <details>
       <summary>
-        Voice not working?
+        {t("Voice not working?")}
         <ChevronDown size={17} />
       </summary>
       <small>
-        In-app browsers can limit speech recognition. Open the demo directly in
-        Chrome and allow microphone access.
+        {t(
+          "In-app browsers can limit speech recognition. Open the demo directly in Chrome and allow microphone access.",
+        )}
       </small>
       <button className="link" type="button" onClick={copyLink}>
-        Copy link for Chrome
+        {t("Copy link for Chrome")}
       </button>
-      {hint && <small role="status">{hint}</small>}
+      {hint && <small role="status">{t(hint)}</small>}
       <small>
-        Or dictate in Hindi with your keyboard microphone in the text box, then
-        select Apply transcript.
+        {t(
+          "Or dictate in Hindi with your keyboard microphone in the text box, then select Apply transcript.",
+        )}
       </small>
     </details>
   );
 }
 
 export function Voice({ apply, busy, setBusy, listing = false }) {
+  const { t, hi } = useLanguage();
+  const { speak, stop, auto } = useLanguage();
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const [text, setText] = useState("");
   const [feedback, help] = useState("");
@@ -71,6 +77,7 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
       }
       return;
     }
+    stop();
     try {
       const recognition = new Speech();
       mic.current = recognition;
@@ -82,9 +89,14 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
         clearTimeout(timer.current);
         mic.current = null;
         setBusy("");
-        if (error) help(speechError(error));
-        else if (phrase) populate(phrase);
-        else help(speechError("no-speech"));
+        if (error) {
+          help(speechError(error));
+          if (auto) speak(t(speechError(error)));
+        } else if (phrase) populate(phrase);
+        else {
+          help(speechError("no-speech"));
+          if (auto) speak(t(speechError("no-speech")));
+        }
       }
       recognition.onstart = () => {
         if (mic.current !== recognition) return;
@@ -121,6 +133,19 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
     }
     const parsed = parseSpeech(value);
     apply(parsed);
+    if (hi) {
+      const summary = [
+        parsed.qty != null && parsed.qty + " पीस",
+        parsed.embroidery && t(parsed.embroidery) + " कढ़ाई",
+        parsed.fee != null && "डिलीवरी खर्च " + parsed.fee + " रुपये",
+      ].filter(Boolean);
+      const message = summary.length
+        ? summary.join("। ") + "। भाव भेजने से पहले जाँच लें।"
+        : t("No matching fields. Try the sample or enter the values below.");
+      help(message);
+      if (auto) speak(message);
+      return;
+    }
     const names = Object.keys(parsed).map(
       (k) =>
         ({ qty: "quantity", fee: "delivery charge", embroidery: "embroidery" })[
@@ -138,25 +163,27 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
   return (
     <section className="voice">
       <div className="titleRow">
-        <h3>Hindi voice input</h3>
+        <h3>{t("Hindi voice input")}</h3>
         {Speech && (
           <button type="button" onClick={listen} className="primary">
             {busy ? <Square size={16} /> : <Mic size={17} />}
-            {busy === "starting" ? "Cancel" : busy ? "Stop" : "बोलें"}
+            {t(busy === "starting" ? "Cancel" : busy ? "Stop" : "बोलें")}
           </button>
         )}
       </div>
-      {!Speech && <small>{speechError("unsupported")}</small>}
+      {!Speech && <small>{t(speechError("unsupported"))}</small>}
       <small role="status">
-        {feedback ||
-          (Speech
-            ? "Tap बोलें and speak in Hindi. Check the filled fields before sending."
-            : "")}
+        {t(
+          feedback ||
+            (Speech
+              ? "Tap बोलें and speak in Hindi. Check the filled fields before sending."
+              : ""),
+        )}
       </small>
       <textarea
         readOnly={!!busy}
         lang="hi"
-        aria-label="Hindi transcript"
+        aria-label={t("Hindi transcript")}
         rows={2}
         value={text}
         placeholder={listing ? listingExample : example}
@@ -176,7 +203,7 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
             populate(phrase);
           }}
         >
-          Try sample phrase
+          {t("Try sample phrase")}
         </button>
         <button
           type="button"
@@ -184,7 +211,7 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
           disabled={!!busy || !text.trim()}
           onClick={() => populate(text)}
         >
-          Apply transcript
+          {t("Apply transcript")}
         </button>
       </div>
       <VoiceHelp listing={listing} />
@@ -201,6 +228,7 @@ const rateNames = {
   markup: "Markup (%)",
 };
 export function Quote({ job }) {
+  const { t, hi } = useLanguage();
   const { act } = useApp();
   const [busy, setBusy] = useState("");
   const [draft, set] = useState({
@@ -246,6 +274,9 @@ export function Quote({ job }) {
         if (!busy) act("quote", terms, "Quote sent to the buyer");
       }}
     >
+      <Listen
+        text={`खरीदार को ${job.request.qty} पीस चाहिए। बोलें दबाकर मात्रा, कढ़ाई और डिलीवरी खर्च बताएँ। अभी कुल भाव ${money(total)} है। भेजने से पहले दाम और तारीख जाँच लें।`}
+      />
       <Voice apply={update} busy={busy} setBusy={setBusy} />
       <div className="pair">
         <Field
@@ -272,11 +303,13 @@ export function Quote({ job }) {
       ) : (
         <details>
           <summary>
-            Private workshop rates <ChevronDown size={17} />
+            {t("Private workshop rates")}
+            <ChevronDown size={17} />
           </summary>
           <p>
-            Amounts in ₹ per piece unless marked otherwise. Changes apply to
-            this quote.
+            {t(
+              "Amounts in ₹ per piece unless marked otherwise. Changes apply to this quote.",
+            )}
           </p>
           <div className="pair">
             {Object.entries(rateNames).map(([k, label]) => (
@@ -329,7 +362,7 @@ export function Quote({ job }) {
       </div>
       {terms.arrival > job.request.due && (
         <small className="warning">
-          This date is later than the buyer requested.
+          {t("This date is later than the buyer requested.")}
         </small>
       )}
       <Summary
@@ -338,14 +371,14 @@ export function Quote({ job }) {
             ? []
             : [
                 ["Production and setup", money(production)],
-                ["Markup (" + terms.costs.markup + "%)", money(markup)],
+                [t("Markup") + " (" + terms.costs.markup + "%)", money(markup)],
               ]),
           ["Product subtotal", money(subtotal)],
           ["Delivery", money(terms.fee)],
           ["Buyer total", money(total)],
         ]}
       />
-      <Submit disabled={!!busy || subtotal <= 0}>Send quote</Submit>
+      <Submit disabled={!!busy || subtotal <= 0}>{t("Send quote")}</Submit>
     </form>
   );
 }

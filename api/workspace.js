@@ -26,7 +26,8 @@ const accounts = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[a-z0-9_.-]{3,32}$/),
+    .normalize()
+    .regex(/^[a-z0-9_.\u0900-\u0963\u0966-\u096f-]{3,32}$/u),
   password: z.string().min(8).max(128),
 });
 const name = z.string().trim().min(2).max(60);

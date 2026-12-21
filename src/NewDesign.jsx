@@ -1,3 +1,5 @@
+import { useLanguage, Listen } from "./Language";
+import { translateProduct, hasHindi, craftEnglish } from "./products";
 import React, { useRef, useState } from "react";
 import { ImagePlus, ChevronDown } from "lucide-react";
 import { Voice } from "./Quote";
@@ -36,7 +38,10 @@ function fabricOf(text) {
 }
 
 export function NewDesign() {
+  const { t, hi } = useLanguage();
   const { account, save, navigate, notify, busy: saving } = useApp();
+  const { speak, auto } = useLanguage();
+  const [translating, setTranslating] = useState(false);
   const [image, setImage] = useState("");
   const [loading, load] = useState(false);
   const [error, fail] = useState("");
@@ -81,8 +86,7 @@ export function NewDesign() {
       }
     }
   }
-  function populate(text) {
-    const parsed = parseListing(text);
+  function fill(parsed) {
     if (parsed.invalid) {
       charge("");
       return "Please repeat the price in whole rupees, for example “आठ सौ पचास रुपये”.";
@@ -99,9 +103,29 @@ export function NewDesign() {
       return "Price captured. Tap बोलें again to describe the product.";
     return "Review the description and price below. You can speak again to correct them.";
   }
-  function submit(e) {
+  function populate(text) {
+    const parsed = parseListing(text);
+    const feedback = fill(parsed);
+    const heard = [
+      parsed.description,
+      parsed.price && parsed.price + " रुपये प्रति पीस",
+    ]
+      .filter(Boolean)
+      .join("। ");
+    if (auto) speak((heard ? heard + "। " : "") + t(feedback));
+    return feedback;
+  }
+  async function submit(e) {
     e.preventDefault();
-    if (!image || !description.trim() || !price || busy || saving || loading)
+    if (
+      !image ||
+      !description.trim() ||
+      !price ||
+      busy ||
+      saving ||
+      translating ||
+      loading
+    )
       return;
     const form = new FormData(e.target);
     const design = {
@@ -115,6 +139,20 @@ export function NewDesign() {
       motif: form.get("motif").trim() || "Chikankari",
       min: Number(form.get("min")),
     };
+    if (hasHindi(design.description + design.name)) {
+      setTranslating(true);
+      try {
+        const translated = await translateProduct(design.description);
+        design.descriptionEn = translated.slice(0, 1200);
+        design.nameEn = (
+          title.trim()
+            ? await translateProduct(design.name)
+            : translated.split(/\s+/).slice(0, 10).join(" ")
+        ).slice(0, 160);
+      } finally {
+        setTranslating(false);
+      }
+    }
     save(
       (current) => ({ ...current, designs: [design, ...current.designs] }),
       () => {
@@ -125,34 +163,49 @@ export function NewDesign() {
     );
   }
   return (
-    <Dialog title="List a design" wide>
+    <Dialog title={t("List a design")} wide>
       <div className="padding listing">
-        <h2>List a design</h2>
-        <form onSubmit={submit}>
+        <h2>{t("List a design")}</h2>
+        <Listen
+          text={
+            description || price
+              ? [
+                  description,
+                  price && price + " रुपये प्रति पीस",
+                  "जानकारी सही है तो डिज़ाइन प्रकाशित करें दबाएँ। बदलाव के लिए फिर बोलें।",
+                ]
+                  .filter(Boolean)
+                  .join("। ")
+              : "उत्पाद की फ़ोटो चुनें। बोलें दबाकर बताएं कि आपने क्या बनाया है और एक पीस का दाम कितना है। जैसे, सफेद सूती कुर्ती पर फूलों की चिकनकारी, कीमत आठ सौ पचास रुपये।"
+          }
+        />
+        <form onSubmit={submit} inert={translating || saving}>
           <div className="listingLayout">
             <div>
               <label className="uploadPhoto">
                 {image ? (
-                  <img src={image} alt="Selected product" />
+                  <img src={image} alt={t("Selected product")} />
                 ) : (
                   <ImagePlus size={38} />
                 )}
                 <span>
-                  {loading
-                    ? "Preparing photo…"
-                    : image
-                      ? "Change photo"
-                      : "Add a product photo"}
+                  {t(
+                    loading
+                      ? "Preparing photo…"
+                      : image
+                        ? "Change photo"
+                        : "Add a product photo",
+                  )}
                 </span>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={upload}
-                  aria-label="Upload design photo"
+                  aria-label={t("Upload design photo")}
                 />
               </label>
-              {error && <small role="alert">{error}</small>}
-              <p>Or choose a sample image</p>
+              {error && <small role="alert">{t(error)}</small>}
+              <p>{t("Or choose a sample image")}</p>
               <div className="samples">
                 {samples.map((d) => (
                   <button
@@ -161,14 +214,16 @@ export function NewDesign() {
                     type="button"
                     onClick={() => choose(d.img)}
                   >
-                    <img src={d.img} alt={d.color} />
+                    <img src={d.img} alt={t(d.color)} />
                   </button>
                 ))}
               </div>
               <p>
-                {account
-                  ? "Your photo, workshop name and listing will be visible to buyers."
-                  : "Guest listing · Only visible in this browser."}
+                {t(
+                  account
+                    ? "Your photo, workshop name and listing will be visible to buyers."
+                    : "Guest listing · Only visible in this browser.",
+                )}
               </p>
             </div>
             <div className="listingFields">
@@ -178,14 +233,14 @@ export function NewDesign() {
               </p>
               <Voice apply={populate} busy={busy} setBusy={setBusy} listing />
               <label>
-                Product description
+                {t("Product description")}
                 <textarea
                   required
                   rows={2}
                   value={description}
                   maxLength={600}
                   onChange={(e) => describe(e.target.value)}
-                  placeholder="Speak to fill the description"
+                  placeholder={t("Speak to fill the description")}
                 />
               </label>
               <div className="pair">
@@ -195,7 +250,7 @@ export function NewDesign() {
                   value={price}
                   min="1"
                   max="1000000"
-                  placeholder="Say a price"
+                  placeholder={t("Say a price")}
                   onChange={(e) => charge(e.target.value)}
                 />
                 <Field
@@ -209,7 +264,8 @@ export function NewDesign() {
               </div>
               <details>
                 <summary>
-                  Optional design details <ChevronDown size={17} />
+                  {t("Optional design details")}
+                  <ChevronDown size={17} />
                 </summary>
                 <Field
                   label="Design name"
@@ -217,7 +273,7 @@ export function NewDesign() {
                   maxLength="65"
                   value={title}
                   onChange={(e) => name(e.target.value)}
-                  placeholder={autoTitle || "From description"}
+                  placeholder={autoTitle || t("From description")}
                 />
                 <div className="pair">
                   <Field
@@ -239,7 +295,7 @@ export function NewDesign() {
                     label="Colour"
                     name="color"
                     required={false}
-                    placeholder="As pictured"
+                    placeholder={t("As pictured")}
                     maxLength="40"
                   />
                 </div>
@@ -247,16 +303,36 @@ export function NewDesign() {
                   name="motif"
                   label="Embroidery motif"
                   required={false}
-                  placeholder="Chikankari"
+                  placeholder={t("Chikankari")}
                   maxLength="60"
                 />
               </details>
+              {hasHindi(description) && (
+                <small className="translationNotice">
+                  {translating
+                    ? hi
+                      ? "अंग्रेज़ी में अनुवाद हो रहा है…"
+                      : "Translating…"
+                    : hasHindi(craftEnglish(description))
+                      ? hi
+                        ? "खरीदार के लिए अंग्रेज़ी अनुवाद की कोशिश होगी। कुछ शब्द हिन्दी में रह सकते हैं।"
+                        : "Some words may stay in Hindi if your device cannot translate them."
+                      : hi
+                        ? "खरीदार को यह जानकारी अंग्रेज़ी में दिखेगी।"
+                        : "Buyers will see this in English."}
+                </small>
+              )}
               <Submit
                 disabled={
-                  !!busy || loading || !image || !price || !description.trim()
+                  !!busy ||
+                  translating ||
+                  loading ||
+                  !image ||
+                  !price ||
+                  !description.trim()
                 }
               >
-                Publish design
+                {t("Publish design")}
               </Submit>
             </div>
           </div>

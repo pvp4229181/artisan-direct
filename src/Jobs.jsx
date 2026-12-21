@@ -403,6 +403,15 @@ export function Job({ job }) {
       {order && <Timeline job={job} />}
       {artisan && stage !== "Requested" && (
         <Listen
+          clip={
+            stage === "Payment sent"
+              ? "payment"
+              : stage === "Production"
+                ? job.quote.qty - shipped(job) > 0
+                  ? "ship"
+                  : "sent"
+                : "waiting"
+          }
           text={`${t(design.name)}। ${job.quote.qty} पीस। कुल ${money(job.quote.total)}। ${t(status(job))}। ${stage === "Payment sent" ? "पैसे मिलने पर भुगतान की पुष्टि करें।" : stage === "Production" ? `${job.quote.qty - shipped(job)} पीस भेजने बाकी हैं।` : "खरीदार के जवाब का इंतज़ार है।"}`}
         />
       )}

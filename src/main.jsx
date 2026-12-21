@@ -98,7 +98,26 @@ function Workspace({ role, jobId, session, logout }) {
   }, []);
   useEffect(() => {
     if (message || error) {
-      if (hi && auto) speak(t(error || message));
+      if (hi && auto) {
+        const clip = error
+          ? "error"
+          : {
+              "Design published to the buyer catalogue": "published",
+              "Design deleted from the catalogue": "deleted",
+              "Quote sent to the buyer": "waiting",
+              "Payment confirmed. Ready for production.": "ship",
+              "Dispatch recorded": "sent",
+              "Collection recorded": "sent",
+              "Demo reset": "catalogue",
+            }[message];
+        if (
+          clip ||
+          window.speechSynthesis
+            ?.getVoices()
+            .some((v) => v.lang.startsWith("hi"))
+        )
+          speak(t(error || message), clip);
+      }
       const timer = setTimeout(() => {
         notify("");
         fail("");
@@ -242,6 +261,7 @@ function Workspace({ role, jobId, session, logout }) {
       <main className="wrap">
         {!job && !modal && artisan && (
           <Listen
+            clip={page}
             key={page}
             text={
               page === "catalogue"

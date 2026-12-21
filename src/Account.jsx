@@ -92,6 +92,7 @@ export function Account({ role, mode, children }) {
           <img src={role + ".webp"} alt="" />
           <section>
             <Listen
+              clip={signup ? "signup" : "login"}
               text={
                 signup
                   ? "कार्यशाला का नाम, यूज़रनेम और पासवर्ड भरकर खाता बनाएँ। या बिना खाते के आज़माएँ।"

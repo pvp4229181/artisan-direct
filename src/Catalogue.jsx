@@ -1,3 +1,4 @@
+import { amountClips } from "./recordings";
 import { useLanguage, Listen } from "./Language";
 import { displayDesign } from "./products";
 import React, { useState } from "react";
@@ -285,6 +286,7 @@ function DeleteDialog({ design }) {
       <div className="padding">
         <h2>{t("Delete this design?")}</h2>
         <Listen
+          clip="remove"
           text={
             t(design.name) +
             " हटाना चाहते हैं? डिज़ाइन हटाएँ दबाने पर यह सूची से हट जाएगा।"
@@ -349,6 +351,7 @@ function Request({ design }) {
           </div>
           <h2>{t(design.name)}</h2>
           <Listen
+            clip={["product", ...amountClips(price(design))]}
             text={`${t(design.name)}। ${money(price(design))} प्रति पीस। कम से कम ${design.min} पीस।`}
           />
           {design.description && <p>{design.description}</p>}

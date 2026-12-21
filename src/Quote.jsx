@@ -91,11 +91,11 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
         setBusy("");
         if (error) {
           help(speechError(error));
-          if (auto) speak(t(speechError(error)));
+          if (auto) speak(t(speechError(error)), "retry");
         } else if (phrase) populate(phrase);
         else {
           help(speechError("no-speech"));
-          if (auto) speak(t(speechError("no-speech")));
+          if (auto) speak(t(speechError("no-speech")), "retry");
         }
       }
       recognition.onstart = () => {
@@ -143,7 +143,7 @@ export function Voice({ apply, busy, setBusy, listing = false }) {
         ? summary.join("। ") + "। भाव भेजने से पहले जाँच लें।"
         : t("No matching fields. Try the sample or enter the values below.");
       help(message);
-      if (auto) speak(message);
+      if (auto) speak(message, summary.length ? "quoteReview" : "retry");
       return;
     }
     const names = Object.keys(parsed).map(
@@ -275,6 +275,7 @@ export function Quote({ job }) {
       }}
     >
       <Listen
+        clip="quote"
         text={`खरीदार को ${job.request.qty} पीस चाहिए। बोलें दबाकर मात्रा, कढ़ाई और डिलीवरी खर्च बताएँ। अभी कुल भाव ${money(total)} है। भेजने से पहले दाम और तारीख जाँच लें।`}
       />
       <Voice apply={update} busy={busy} setBusy={setBusy} />

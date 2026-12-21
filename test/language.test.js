@@ -1,3 +1,4 @@
+import { amountClips } from "../src/recordings.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -85,4 +86,21 @@ test("Hindi equivalents exist for demo designs, delivery choices and speech fail
     "unknown",
   ])
     assert.ok(hindi[speechError(err)], err);
+});
+test("spoken Hindi rupee amounts use complete number words and Indian place values", () => {
+  assert.deepEqual(amountClips(850), ["price", 8, 100, 50, "rupees"]);
+  assert.deepEqual(amountClips("42500"), ["price", 42, 101, 5, 100, "rupees"]);
+  assert.deepEqual(amountClips(123456), [
+    "price",
+    1,
+    102,
+    23,
+    101,
+    4,
+    100,
+    56,
+    "rupees",
+  ]);
+  assert.deepEqual(amountClips(1000000), ["price", 10, 102, "rupees"]);
+  assert.deepEqual(amountClips(""), []);
 });

@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { Languages, Volume2, Square } from "lucide-react";
 import "@fontsource-variable/noto-sans-devanagari";
+import { playHindi } from "./recordings";
 import { hindi } from "./hindi";
 import "./language.css";
 
@@ -39,17 +40,36 @@ export function LanguageProvider({ children, enabled = true }) {
   const t = hi ? translate : identity;
   function stop() {
     if (utterance.current) {
+      const current = utterance.current;
       utterance.current = null;
-      window.speechSynthesis?.cancel();
+      if (current.cancelAudio) current.cancelAudio();
+      else window.speechSynthesis?.cancel();
       play(false);
     }
   }
-  function speak(message) {
+  function speak(message, clip = "error") {
     stop();
     if (!message || !hi) return;
     const engine = window.speechSynthesis;
-    if (!engine || !window.SpeechSynthesisUtterance) return warn(true);
-    const voice = engine.getVoices().find((v) => /^hi([-_]|$)/i.test(v.lang));
+    function recorded() {
+      const active = {};
+      utterance.current = active;
+      play(true);
+      warn(false);
+      function finish(error) {
+        if (utterance.current !== active) return;
+        utterance.current = null;
+        play(false);
+        warn(error);
+      }
+      try {
+        active.cancelAudio = playHindi(clip, finish);
+      } catch {
+        finish(true);
+      }
+    }
+    const voice = engine?.getVoices().find((v) => /^hi([-_]|$)/i.test(v.lang));
+    if (!voice || !window.SpeechSynthesisUtterance) return recorded();
     const line = new SpeechSynthesisUtterance(
       message.replace(/₹([\d,.]+)/g, (_, n) => n.replaceAll(",", "") + " रुपये"),
     );
@@ -61,7 +81,7 @@ export function LanguageProvider({ children, enabled = true }) {
       if (utterance.current !== line) return;
       utterance.current = null;
       play(false);
-      if (e.type === "error") warn(true);
+      if (e.type === "error") recorded();
     };
     warn(false);
     play(true);
@@ -69,7 +89,7 @@ export function LanguageProvider({ children, enabled = true }) {
       engine.speak(line);
     } catch {
       stop();
-      warn(true);
+      recorded();
     }
   }
   useEffect(() => {
@@ -121,11 +141,12 @@ export function SwitchLanguage() {
   );
 }
 
-export function Listen({ text }) {
+export function Listen({ text, clip }) {
   const { hi, speak, stop, playing, unavailable, auto, toggleAudio } =
     useLanguage();
   useEffect(() => {
-    if (hi && auto && navigator.userActivation?.hasBeenActive) speak(text);
+    if (hi && auto && navigator.userActivation?.hasBeenActive)
+      speak(text, clip);
     return stop;
   }, [hi, auto]);
   if (!hi || !text) return null;
@@ -134,7 +155,7 @@ export function Listen({ text }) {
       <button
         type="button"
         className="listen"
-        onClick={() => (playing ? stop() : speak(text))}
+        onClick={() => (playing ? stop() : speak(text, clip))}
       >
         {playing ? <Square size={15} /> : <Volume2 size={18} />}
         {playing ? "रोकें" : "सुनें"}
@@ -148,9 +169,7 @@ export function Listen({ text }) {
         {auto ? "आवाज़ बंद करें" : "आवाज़ चालू करें"}
       </button>
       {unavailable && (
-        <small role="alert">
-          आवाज़ उपलब्ध नहीं है। फ़ोन में हिन्दी की आवाज़ चालू करें।
-        </small>
+        <small role="alert">आवाज़ चल नहीं पाई। इंटरनेट जाँचें और फिर सुनें दबाएँ।</small>
       )}
     </span>
   );

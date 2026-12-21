@@ -21,7 +21,7 @@ Open the localhost URL that Vite prints for the guided demo and guest workspaces
 
 [हिन्दी डेमो खोलें](https://artisan-direct.vercel.app/#sandbox-artisan/new/hi) और फ़ोटो चुनें। **बोलें** दबाकर उत्पाद की जानकारी और दाम बताएँ। **सुनें** से निर्देश फिर सुनें। **डिज़ाइन प्रकाशित करें** दबाकर खरीदार की सूची में डिज़ाइन डालें।
 
-Choose **हिन्दी** on the home page or in the artisan workspace. The browser remembers the choice. The artisan can replay Hindi guidance or turn automatic speech off. The buyer workspace stays in English. Hindi speech recognition and playback depend on browser permissions and the installed voices. Some browsers need a tap before audio can play.
+Choose **हिन्दी** on the home page or in the artisan workspace. The browser remembers the choice. The artisan can replay Hindi guidance or turn automatic speech off. The buyer workspace stays in English. Hindi dictation needs microphone permission. A Hindi system voice can read the actual product description back. On devices without one, the site uses bundled spoken instructions and reads the price using recorded Hindi number words. Tap **सुनें** to start or repeat audio and **आवाज़ बंद करें** to mute automatic guidance.
 
 The published listing keeps the original description and a buyer-facing English version. A local glossary handles common fabrics, colours and craft names. For unfamiliar Hindi text the app tries the [browser’s Translator API](https://developer.chrome.com/docs/ai/translator-api). A first use may need a language pack. Unknown words can remain in Hindi if the browser cannot translate them. Prices and quantities stay numeric. Names, addresses and buyer notes are preserved as entered.
 
@@ -53,4 +53,6 @@ The [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/SpeechReco
 ## Tools and credits
 
 Built with [React](https://react.dev), [Vite](https://vite.dev), [Lucide](https://lucide.dev) and [Fontsource](https://fontsource.org) packages for DM Sans and EB Garamond. Imagery generated with OpenAI ImageGen. Developed with OpenAI Codex.
+
+The Hindi fallback recordings in [public/hi](public/hi) were generated from original prompts with Piper and the [Priyamvada Hindi voice](https://huggingface.co/rhasspy/piper-voices/blob/main/hi/hi_IN/priyamvada/medium/MODEL_CARD) trained by PravalX. These recordings are provided under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) for this noncommercial prototype. The recordings were trimmed and encoded as MP3. The number words were combined into a single file. Replace these recordings before commercial use.
 

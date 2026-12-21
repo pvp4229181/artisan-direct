@@ -1,3 +1,4 @@
+import { amountClips } from "./recordings";
 import { useLanguage, Listen } from "./Language";
 import { translateProduct, hasHindi, craftEnglish } from "./products";
 import React, { useRef, useState } from "react";
@@ -112,7 +113,18 @@ export function NewDesign() {
     ]
       .filter(Boolean)
       .join("। ");
-    if (auto) speak((heard ? heard + "। " : "") + t(feedback));
+    if (auto) {
+      const amount =
+        parsed.invalid || parsed.ambiguous ? null : parsed.price || price;
+      speak((heard ? heard + "। " : "") + t(feedback), [
+        ...amountClips(amount),
+        !amount
+          ? "repeat"
+          : !parsed.description && !description
+            ? "describe"
+            : "review",
+      ]);
+    }
     return feedback;
   }
   async function submit(e) {
@@ -167,6 +179,14 @@ export function NewDesign() {
       <div className="padding listing">
         <h2>{t("List a design")}</h2>
         <Listen
+          clip={
+            description || price
+              ? [
+                  ...amountClips(price),
+                  !price ? "repeat" : !description ? "describe" : "review",
+                ]
+              : "listing"
+          }
           text={
             description || price
               ? [

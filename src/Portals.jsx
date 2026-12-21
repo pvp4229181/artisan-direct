@@ -50,7 +50,10 @@ export function Home() {
         </div>
       </header>
       <main className="wrap landing">
-        <Listen text="कारीगर हैं तो कारीगर के नीचे खाता बनाएँ या लॉग इन करें। बिना खाते के डिज़ाइन जोड़ने के लिए नीचे दिए गए लिंक को दबाएँ।" />
+        <Listen
+          clip="home"
+          text="कारीगर हैं तो कारीगर के नीचे खाता बनाएँ या लॉग इन करें। बिना खाते के डिज़ाइन जोड़ने के लिए नीचे दिए गए लिंक को दबाएँ।"
+        />
         <section className="hero">
           <h1>
             {t("Lucknow")} <em>{t("Chikankari")}</em>
